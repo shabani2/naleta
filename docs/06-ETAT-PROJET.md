@@ -512,3 +512,9 @@ Les anciennes descriptions sont conservées pour la continuité.
   La garde du bootstrap refuse une base non staging avant toute connexion.
   Premier essai de capture attendait aussi des images lazy hors écran ; attente
   corrigée pour les seuls logos et nouvelle recette réussie.
+- Livraison staging confirmée : commit `fd3ccd3`, pipeline GitHub Actions
+  `47361131347` terminée avec succès (qualité et déploiement). Le contrôle HTTP
+  authentifié du domaine stable confirme la présence du nouveau logo.
+  URL : https://naleta-staging.vercel.app.
+- Contrôle final : zéro administrateur actif. Terminal de saisie relancé ;
+  création du compte toujours en attente des informations du propriétaire.
