@@ -56,7 +56,7 @@ test("contribution anonyme → rédaction → conversion → publication → ret
   await visitor.goto(new URL("/histoires", draftUrl).toString());
   await expect(visitor.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
   await login(page, "ADMIN"); await page.goto(draftUrl);
-  await expect(page.locator('[aria-label="Éditeur de texte"]')).toHaveAttribute("contenteditable", "true");
+  await expect(page.locator('[aria-label="Éditeur de texte"] [contenteditable="true"]')).toBeEditable();
   const image = await sharp({ create: { width: 32, height: 24, channels: 3, background: "#0759c7" } }).png().toBuffer();
   await page.locator('input[type="file"]').setInputFiles({ name: "demo.png", mimeType: "image/png", buffer: image });
   await expect(page.getByText(/téléversée/i)).toBeVisible();
