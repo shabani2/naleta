@@ -546,3 +546,13 @@ Les anciennes descriptions sont conservées pour la continuité.
 - SHA-256 du SVG et du JPEG identiques aux fichiers fournis. Aucune migration
   ni modification de données nécessaire. Docker app/DB existants sains.
   Pipeline distante et publication encore à confirmer dans l’entrée suivante.
+- Publication confirmée : source `5a8330377c0cb54f7a64e07396eaf32ea550ea33`,
+  pipeline https://github.com/shabani2/naleta/actions/runs/47380140251 réussie,
+  jobs qualité et déploiement terminés. Le domaine stable sert bien le SVG,
+  l’icône Apple et la bannière ; balises favicon et Open Graph vérifiées.
+  SVG, JPEG et PNG Apple téléchargés depuis staging identiques aux sources.
+- Incident local lors de l’interruption de l’appel de commit : référence de
+  branche illisible, commit retrouvé dans le reflog et objet vérifié avant
+  restauration de cette seule référence. Aucun fichier ni historique réécrit,
+  aucun push forcé. L’option curl `--output` est refusée par la CLI installée ;
+  vérification binaire réalisée par lecture directe de sa sortie Node.js.
