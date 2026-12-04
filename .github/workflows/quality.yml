@@ -109,5 +109,8 @@ jobs:
         if: failure()
         with:
           name: browser-failures
-          path: test-results/
+          path: |
+            test-results/
+            /tmp/naleta-local.log
+            /tmp/naleta-s3.log
           retention-days: 5

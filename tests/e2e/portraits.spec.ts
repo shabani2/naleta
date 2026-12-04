@@ -59,7 +59,7 @@ test("admin : brouillon portrait → relecture → publication → lecture publi
   await page.getByRole("button", { name: /soumettre en relecture/i }).click();
   await expect(page.getByText(/soumis en relecture/i)).toBeVisible();
   await page.getByRole("button", { name: /publier/i }).click();
-  await expect(page.getByText(/portrait publié/i)).toBeVisible();
+  await expect(page.getByText("Portrait publié", { exact: true })).toBeVisible();
 
   // Lecture publique : le portrait publié apparaît et se lit sans erreur.
   await page.goto("/portraits");

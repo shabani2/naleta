@@ -67,7 +67,7 @@ test("admin : brouillon vidéo → relecture → publication → lecture publiqu
   await page.getByRole("button", { name: /soumettre en relecture/i }).click();
   await expect(page.getByText(/soumise en relecture/i)).toBeVisible();
   await page.getByRole("button", { name: /publier/i }).click();
-  await expect(page.getByText(/vidéo publiée/i)).toBeVisible();
+  await expect(page.getByText("Vidéo publiée", { exact: true })).toBeVisible();
 
   // Lecture publique : la vidéo apparaît, aucun iframe avant le clic.
   await page.goto("/videos");

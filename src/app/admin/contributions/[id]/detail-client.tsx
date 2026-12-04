@@ -402,7 +402,7 @@ export function ContributionDetail({
                 Proposition convertie en brouillon {contribution.conversion.target === "article" ? "article" : "portrait"}.
                 La publication suit le workflow habituel.
               </p>
-              <Button variant="outline" asChild className="mt-4">
+              <Button variant="outline" asChild className="mt-4 max-w-full whitespace-normal text-left [overflow-wrap:anywhere]">
                 <Link
                   href={
                     contribution.conversion.target === "article"
@@ -451,7 +451,7 @@ export function ContributionDetail({
           </section>
         </div>
 
-        <aside aria-label="Traitement" className="space-y-5">
+        <aside aria-label="Traitement" className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
           <div className="space-y-4 rounded-xl border bg-card p-5">
             <h2 className="font-display text-xl font-semibold">Traitement</h2>
             <div className="space-y-2 text-sm">
@@ -470,7 +470,7 @@ export function ContributionDetail({
                   id="assign"
                   defaultValue={contribution.assignedTo?.id ?? ""}
                   disabled={pending || status === "CONVERTED" || status === "ARCHIVED" || status === "REJECTED"}
-                  className="flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"
+                  className="flex min-h-11 min-w-0 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"
                   onChange={(event) => {
                     const value = event.target.value;
                     setPending(true);

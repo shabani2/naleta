@@ -60,7 +60,7 @@ test("admin : brouillon → relecture → publication → lecture publique → r
   await page.getByRole("button", { name: /soumettre en relecture/i }).click();
   await expect(page.getByText(/soumis en relecture/i)).toBeVisible();
   await page.getByRole("button", { name: /publier/i }).click();
-  await expect(page.getByText(/article publié/i)).toBeVisible();
+  await expect(page.getByText("Article publié", { exact: true })).toBeVisible();
 
   // Lecture publique : l'article publié apparaît et se lit sans erreur.
   await page.goto("/histoires");
