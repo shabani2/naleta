@@ -3,6 +3,7 @@ node_modules/
 .vercel/
 .pnpm-store/
 .next/
+next-env.d.ts
 *.tsbuildinfo
 out/
 dist/

@@ -28,10 +28,30 @@
 - Premier essai navigateur interrompu après un échec : démarrage intempestif
   d’un serveur dev par Playwright. Reconstruction puis relance avec serveur
   de recette unique et `PLAYWRIGHT_NO_SERVER=1` : 10/10 réussis.
+- Régression complète locale : 49/50 au premier passage, dernière assertion
+  de notification précisée puis scénario contribution desktop réussi. Les
+  50 scénarios sont couverts, avec captures 360/768/1440 et contrôles axe.
+- Docker : dépendances figées actualisées, Prisma régénéré et migration 0008
+  appliquée au développement. Une dépendance native SWC Linux manquait après
+  une interruption réseau ; même version 16.4.6 récupérée du registre officiel,
+  puis redémarrage du seul service Naleta. App et DB healthy, santé HTTP 200.
+  Audit production : aucune vulnérabilité connue.
+- Sources complètes désormais versionnées et poussées sur `staging`.
+  Correction d’une règle Git `media/` qui masquait les sources du module et
+  ses routes ; seules les données racine `/media/` et `/data/` sont ignorées.
+  `next-env.d.ts` reste généré et ignoré selon la documentation Next installée.
+- Vercel : domaine `naleta-staging.vercel.app` attribué et vérifié, 13 variables
+  Preview limitées à `staging` configurées, URL propriétaire absente. Deployment
+  Protection conservé et secret de smoke enregistré dans GitHub Environment
+  staging. `STAGING_DEPLOY_ENABLED=false` jusqu’aux deux clés manquantes.
+- CI distante : erreurs de contexte YAML et checkout incomplet corrigées.
+  Les images historiques MinIO ne sont plus publiques ; compilation du code
+  amont figé, commit issu du tag signé vérifié via l’API GitHub. Les contrôles
+  lint/types/unitaires/intégration/S3 passent désormais sur le runner Linux.
 - Activation encore incomplète : la session Vercel OAuth refuse la création
   d’un jeton CI (403) ; connexion Cloudflare sans droit de créer le jeton R2.
-  Il reste ces deux credentials, les variables Preview complètes, l’exécution
-  distante du workflow et sa recette. Aucune URL active annoncée sans preuve.
+  Il reste ces deux credentials, la fin du contrôle distant et la recette du
+  déploiement. Aucune URL active annoncée sans preuve.
   Les fichiers locaux de secrets et outils ne sont pas versionnés.
 - M1 à M6 conservent leur statut de validation propriétaire ci-dessous.
 
