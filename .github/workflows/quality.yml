@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: minio/minio
-          ref: 32d8e5209f029a1fb7235308ab32253bface1001
+          ref: 07c3a429bfed433e49018cb0f78a52145d4bedeb
           path: .tools/test-minio
           persist-credentials: false
       - uses: actions/setup-go@v6
