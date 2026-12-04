@@ -1,0 +1,71 @@
+# Naleta Story — développement local (M1).
+# Démarrage : `docker compose up -d --build`
+# Ne jamais arrêter le projet qui utilise le port 3000 ni réutiliser ses volumes.
+name: ${COMPOSE_PROJECT_NAME:-naleta-story}
+
+services:
+  db:
+    image: postgres:17.7-bookworm
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-naleta}
+      POSTGRES_USER: ${POSTGRES_USER:-naleta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant — voir .env.example}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-naleta} -d ${POSTGRES_DB:-naleta}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      target: dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-3001}:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-naleta}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant — voir .env.example}@db:5432/${POSTGRES_DB:-naleta}?schema=public
+      APP_URL: ${APP_URL:-http://localhost:3001}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3001}
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET manquant — voir .env.example}
+      AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}
+      CONTRIBUTION_TRUST_PROXY: ${CONTRIBUTION_TRUST_PROXY:-false}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      MEDIA_ROOT: /app/data/media
+      MAX_IMAGE_BYTES: ${MAX_IMAGE_BYTES:-5242880}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+      - media_data:/app/data/media
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "pnpm db:migrate:deploy && pnpm dev"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  pg_data:
+    name: ${COMPOSE_PROJECT_NAME:-naleta-story}_pg_data
+  media_data:
+    name: ${COMPOSE_PROJECT_NAME:-naleta-story}_media_data

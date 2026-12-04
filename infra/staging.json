@@ -1,0 +1,16 @@
+{
+  "environment": "staging",
+  "repository": "shabani2/naleta",
+  "branch": "staging",
+  "vercelProjectName": "naleta-staging",
+  "vercelProjectId": "prj_eeaF5heabaf2mBxdEezha7vWhQKc",
+  "vercelOrgId": "team_ZChTZWQKJqAQHEFMzh4mzO9B",
+  "neonProjectId": "silent-glade-44185185",
+  "neonPostgresVersion": 17,
+  "neonRegion": "aws-eu-central-1",
+  "neonDatabase": "naleta_staging",
+  "r2Bucket": "naleta-staging",
+  "r2AccountId": "237948f92ff9ee4bec65342dd42fb383",
+  "r2Prefix": "staging/",
+  "productionHosting": "future-vps"
+}

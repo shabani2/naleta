@@ -1,0 +1,180 @@
+import { RelatedContent } from "@/features/search/related-content";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+
+import { Badge } from "@/components/ui/badge";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { ArticleBody } from "@/components/editorial/article-body";
+import { ShareButton } from "@/components/editorial/share-button";
+import { VideoEmbed } from "@/components/editorial/video-embed";
+import type { TipTapDoc } from "@/features/articles/tiptap";
+import {
+  formatDuration,
+  getPublicVideoBySlug,
+} from "@/features/videos/service";
+import { getSiteIdentity } from "@/lib/site";
+import { normalizeVideoUrl } from "@/features/videos/provider";
+
+export const dynamic = "force-dynamic";
+
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  return [];
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const video = await getPublicVideoBySlug(slug).catch(() => null);
+  if (!video) notFound();
+  return {
+    title: video.seoTitle || video.title,
+    description: video.seoDescription || video.excerpt,
+    openGraph: {
+      title: video.title,
+      description: video.excerpt,
+      type: "video.other",
+      ...(video.thumbnailMediaId
+        ? { images: [{ url: `/api/media/${video.thumbnailMediaId}` }] }
+        : {}),
+    },
+  };
+}
+
+export default async function VideoPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<React.JSX.Element> {
+  const { slug } = await params;
+  const video = await getPublicVideoBySlug(slug).catch(() => null);
+  if (!video) notFound();
+  const site = await getSiteIdentity();
+  const date = video.publishedAt ?? video.createdAt;
+  const normalized = normalizeVideoUrl(video.sourceUrl);
+  const duration = formatDuration(video.durationSeconds);
+  const providerLabel = video.provider === "YOUTUBE" ? "YouTube" : "Vimeo";
+
+  return (
+    <article className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-6">
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink href="/">Accueil</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbLink href="/videos">Vidéos</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>{video.title}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <div className="mx-auto mt-8 max-w-4xl">
+        <div className="flex flex-wrap items-center gap-2">
+          {video.category && <Badge>{video.category.name}</Badge>}
+          <Badge variant="secondary">{providerLabel}</Badge>
+          {duration && <Badge variant="outline">{duration}</Badge>}
+        </div>
+        <h1 className="font-display mt-4 text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+          {video.title}
+        </h1>
+        <p className="mt-4 text-lg leading-relaxed text-muted-foreground md:text-xl">
+          {video.excerpt}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y py-3">
+          <p className="text-sm text-muted-foreground">
+            {video.author.displayName} ·{" "}
+            <time dateTime={date.toISOString()}>
+              {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(date)}
+            </time>
+          </p>
+          <ShareButton title={video.title} />
+        </div>
+      </div>
+
+      <div className="mx-auto mt-8 max-w-4xl">
+        {normalized ? (
+          <VideoEmbed
+            embedUrl={normalized.embedUrl}
+            sourceUrl={normalized.sourceUrl}
+            title={video.title}
+            providerLabel={providerLabel}
+          />
+        ) : (
+          <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground" role="alert">
+            Vidéo temporairement indisponible.{" "}
+            <a
+              href={video.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary hover:underline"
+            >
+              Regardez-la directement sur {providerLabel}
+            </a>
+            .
+          </p>
+        )}
+        {video.thumbnailMedia?.credit && (
+          <p className="mt-2 text-right text-xs text-muted-foreground">
+            Miniature : {video.thumbnailMedia.credit}
+          </p>
+        )}
+      </div>
+
+      <div className="mx-auto mt-8 max-w-[44rem]">
+        <ArticleBody doc={video.descriptionJson as unknown as TipTapDoc} />
+
+        {video.transcript && (
+          <section aria-label="Transcription" className="mt-10">
+            <h2 className="font-display text-2xl font-bold tracking-tight">Transcription</h2>
+            <div className="mt-4 whitespace-pre-line rounded-xl border bg-card p-6 text-sm leading-relaxed">
+              {video.transcript}
+            </div>
+          </section>
+        )}
+
+        <div className="mt-10 flex items-center justify-between border-t pt-6">
+          <ShareButton title={video.title} />
+          <Link href="/videos" className="text-sm font-medium text-primary hover:underline">
+            Toutes les vidéos
+          </Link>
+        </div>
+      </div>
+
+
+
+
+      <RelatedContent type="video" id={video.id} />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "VideoObject",
+            name: video.title,
+            description: video.excerpt,
+            uploadDate: video.publishedAt?.toISOString(),
+            ...(video.durationSeconds ? { duration: `PT${video.durationSeconds}S` } : {}),
+            ...(normalized ? { embedUrl: normalized.embedUrl } : {}),
+            publisher: { "@type": "Organization", name: site.name },
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
+    </article>
+  );
+}

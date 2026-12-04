@@ -1,0 +1,96 @@
+name: Quality
+on:
+  pull_request:
+    branches: [main, staging]
+  push:
+    branches: [main]
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17.7-bookworm
+        env:
+          POSTGRES_DB: naleta_test_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: isolated-ci-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d naleta_test_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:isolated-ci-only-password@localhost:5432/naleta_test_ci
+      TEST_DATABASE_URL: postgresql://postgres:isolated-ci-only-password@localhost:5432/naleta_test_ci
+      AUTH_SECRET: isolated-ci-only-auth-secret-never-deploy
+      APP_URL: http://localhost:3101
+      AUTH_URL: http://localhost:3101
+      AUTH_TRUST_HOST: 'true'
+      APP_ENV: test
+      MEDIA_ROOT: ${{ runner.temp }}/naleta-media
+      E2E_ADMIN_EMAIL: demo-admin@example.test
+      E2E_ADMIN_PASSWORD: isolated-ci-demo-admin-password
+      E2E_EDITOR_EMAIL: demo-editor@example.test
+      E2E_EDITOR_PASSWORD: isolated-ci-demo-editor-password
+      S3_ENDPOINT: http://127.0.0.1:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: naleta-test-staging
+      S3_PREFIX: ci/
+      S3_ACCESS_KEY_ID: naleta-test
+      S3_SECRET_ACCESS_KEY: isolated-ci-storage-password
+      PLAYWRIGHT_NO_SERVER: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm exec next typegen
+      - run: pnpm lint && pnpm typecheck && pnpm test
+      - run: pnpm db:migrate:deploy && pnpm test:integration
+      - name: Start isolated S3-compatible test service
+        run: >-
+          docker run -d --rm --name naleta-test-s3 -p 9000:9000
+          -e MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY"
+          -e MINIO_API_CORS_ALLOW_ORIGIN=http://localhost:3101,http://localhost:3102
+          minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+          server /data
+      - name: Wait for S3 test service
+        run: for i in {1..30}; do curl -fsS "$S3_ENDPOINT/minio/health/ready" && exit 0; sleep 1; done; exit 1
+      - run: pnpm exec tsx scripts/setup-test-storage.ts
+      - run: pnpm test:storage
+        env:
+          STORAGE_DRIVER: s3
+      - run: pnpm build
+      - run: pnpm exec tsx scripts/test-fixtures.ts
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Browser regression on local storage
+        run: |
+          node node_modules/next/dist/bin/next start --port 3101 > /tmp/naleta-local.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for i in {1..60}; do curl -fsS "$APP_URL/api/health" && break; sleep 1; done
+          pnpm exec playwright test --workers=1 --output=test-results/local
+      - name: Browser upload path on S3 storage
+        env:
+          STORAGE_DRIVER: s3
+        run: |
+          APP_URL=http://localhost:3102 AUTH_URL=http://localhost:3102 node node_modules/next/dist/bin/next start --port 3102 > /tmp/naleta-s3.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for i in {1..60}; do curl -fsS http://localhost:3102/api/health && break; sleep 1; done
+          APP_URL=http://localhost:3102 AUTH_URL=http://localhost:3102 pnpm exec playwright test editorial videos --workers=1 --output=test-results/s3
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failures
+          path: test-results/
+          retention-days: 5

@@ -1,0 +1,137 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import { type SessionUser } from "@/lib/permissions";
+import { CONSENT_VERSION } from "@/features/contributions/schemas";
+import { addContributionNote, acceptContribution, archiveContribution, assignContribution, convertContribution, getContributionById, listContributions, rejectContribution, requestContributionInfo, resumeContributionReview, startContributionReview, submitContribution } from "@/features/contributions/service";
+import { eraseContributionPrivateData, rectifyContributionContact } from "@/features/contributions/privacy";
+import { getPublicBySlug } from "@/features/articles/service";
+import { slugify } from "@/lib/slug";
+import { hashKey } from "@/features/media/validation";
+
+const describeDb = process.env["TEST_DATABASE_URL"] ? describe : describe.skip;
+describeDb("contributions : PostgreSQL isolé", () => {
+  const suffix = randomUUID();
+  let admin: SessionUser;
+  let editor: SessionUser;
+  let categoryId: string;
+  const ids: string[] = [];
+  const drafts: string[] = [];
+  const portraits: string[] = [];
+  const ips: string[] = [];
+  const input = (extra: Record<string, unknown> = {}) => ({
+    kind: "SELF", submitterName: "Identité privée", submitterEmail: "private@example.org",
+    title: `Démo contribution ${randomUUID()}`, storyText: "Une histoire de démonstration sans coordonnées. ".repeat(5),
+    consentConfirmed: true, rightsConfirmed: true, consentVersion: CONSENT_VERSION,
+    idempotencyKey: randomUUID(), website: "", ...extra,
+  });
+  async function received(extra: Record<string, unknown> = {}) {
+    const ip = randomUUID(); ips.push(ip);
+    const result = await submitContribution(input(extra), ip);
+    if (!result.ok) throw new Error(result.error.code);
+    const row = await db.contribution.findUniqueOrThrow({ where: { publicReference: result.data.reference } });
+    ids.push(row.id); return row;
+  }
+  beforeAll(async () => {
+    admin = await db.user.create({ data: { id: randomUUID(), email: `admin-${suffix}@example.org`, displayName: "Admin de test", passwordHash: "unused", role: "ADMIN" } });
+    editor = await db.user.create({ data: { id: randomUUID(), email: `editor-${suffix}@example.org`, displayName: "Rédaction de test", passwordHash: "unused", role: "EDITOR" } });
+    categoryId = (await db.category.create({ data: { id: randomUUID(), name: "Démo contributions", slug: `contrib-${suffix}` } })).id;
+  });
+  afterAll(async () => {
+    await db.contributionConversion.deleteMany({ where: { contributionId: { in: ids } } });
+    await db.contribution.deleteMany({ where: { id: { in: ids } } });
+    await db.article.deleteMany({ where: { id: { in: drafts } } });
+    await db.portrait.deleteMany({ where: { id: { in: portraits } } });
+    await db.auditEvent.deleteMany({ where: { OR: [{ entityId: { in: [...ids, ...drafts, ...portraits] } }, { actorId: { in: [admin.id, editor.id] } }] } });
+    await db.loginAttempt.deleteMany({ where: { key: { in: ips.map((ip) => hashKey(`contrib|${ip}`)) } } });
+    await db.category.delete({ where: { id: categoryId } });
+    await db.user.deleteMany({ where: { id: { in: [admin.id, editor.id] } } });
+    await db.$disconnect();
+  });
+  it("refuse les accords absents et ignore le spam sans écrire", async () => {
+    const ip = randomUUID(); ips.push(ip);
+    expect((await submitContribution(input({ consentConfirmed: false }), ip)).ok).toBe(false);
+    const spam = await submitContribution(input({ website: "https://spam.example" }), ip);
+    expect(spam.ok).toBe(true);
+    if (spam.ok) expect(await db.contribution.findUnique({ where: { publicReference: spam.data.reference } })).toBeNull();
+  });
+  it("sérialise huit soumissions simultanées : cinq acceptées maximum", async () => {
+    const ip = randomUUID(); ips.push(ip);
+    const results = await Promise.all(Array.from({ length: 8 }, () => submitContribution(input(), ip)));
+    expect(results.filter((result) => result.ok)).toHaveLength(5);
+    for (const result of results) if (result.ok) ids.push((await db.contribution.findUniqueOrThrow({ where: { publicReference: result.data.reference } })).id);
+  });
+  it("renvoie la même référence en cas de réémission concurrente", async () => {
+    const ip = randomUUID(); ips.push(ip); const payload = input();
+    const results = await Promise.all(Array.from({ length: 8 }, () => submitContribution(payload, ip)));
+    expect(results.every((result) => result.ok)).toBe(true);
+    const refs = results.flatMap((result) => result.ok ? [result.data.reference] : []);
+    expect(new Set(refs).size).toBe(1);
+    ids.push((await db.contribution.findUniqueOrThrow({ where: { idempotencyKey: payload.idempotencyKey } })).id);
+    expect(await db.loginAttempt.count({ where: { key: hashKey(`contrib|${ip}`) } })).toBe(1);
+  });
+  it("revue, informations, conversion concurrente unique et brouillon privé", async () => {
+    const row = await received();
+    expect((await acceptContribution(editor, row.id, 1)).ok).toBe(false);
+    expect((await startContributionReview(editor, row.id, 1)).ok).toBe(true);
+    expect((await requestContributionInfo(editor, row.id, "", 2)).ok).toBe(false);
+    expect((await requestContributionInfo(editor, row.id, "Vérifier les faits", 2)).ok).toBe(true);
+    expect((await resumeContributionReview(editor, row.id, 3)).ok).toBe(true);
+    expect((await acceptContribution(admin, row.id, 4)).ok).toBe(true);
+    const conversions = await Promise.all(Array.from({ length: 2 }, () => convertContribution(editor, row.id, { target: "article", categoryId, expectedVersion: 5 })));
+    expect(conversions.every((result) => result.ok)).toBe(true);
+    const created = conversions[0]; if (!created?.ok) throw new Error("conversion échouée");
+    drafts.push(created.data.id);
+    expect(await db.contributionConversion.count({ where: { contributionId: row.id } })).toBe(1);
+    const article = await db.article.findUniqueOrThrow({ where: { id: created.data.id } });
+    expect(article.status).toBe("DRAFT");
+    expect(article.slug).toBe(slugify(article.title));
+    expect(JSON.stringify(article)).not.toContain(row.submitterEmail);
+    expect(JSON.stringify(article)).not.toContain(row.submitterName);
+    expect(await getPublicBySlug(article.slug)).toBeNull();
+    expect((await archiveContribution(editor, row.id, 6)).ok).toBe(false);
+    expect((await archiveContribution(admin, row.id, 6)).ok).toBe(true);
+    expect((await assignContribution(admin, row.id, { assigneeId: editor.id, expectedVersion: 7 })).ok).toBe(false);
+    const events = await db.auditEvent.findMany({ where: { entityId: row.id } });
+    expect(JSON.stringify(events)).not.toContain(row.submitterEmail);
+    expect(JSON.stringify(events)).not.toContain(row.storyText);
+  });
+  it("demande des champs publics explicites pour un portrait", async () => {
+    const row = await received({ kind: "OTHER", subjectName: "Sujet distinct" });
+    await startContributionReview(editor, row.id, 1); await acceptContribution(admin, row.id, 2);
+    const result = await convertContribution(editor, row.id, { target: "portrait", categoryId, expectedVersion: 3, fullName: "Nom public choisi", profession: "Artisane" });
+    expect(result.ok).toBe(true); if (!result.ok) throw new Error(result.error.code);
+    portraits.push(result.data.id);
+    expect((await db.portrait.findUniqueOrThrow({ where: { id: result.data.id } })).fullName).toBe("Nom public choisi");
+  });
+  it("réserve la rectification et l’effacement du dossier archivé à l’admin", async () => {
+    const row = await received();
+    expect((await rectifyContributionContact(editor, row.id, { submitterName: "Nom corrigé", submitterEmail: "correct@example.org", expectedVersion: 1 })).ok).toBe(false);
+    expect((await rectifyContributionContact(admin, row.id, { submitterName: "Nom corrigé", submitterEmail: "correct@example.org", expectedVersion: 1 })).ok).toBe(true);
+    expect((await eraseContributionPrivateData(admin, row.id, 2)).ok).toBe(false);
+    await startContributionReview(editor, row.id, 2);
+    await rejectContribution(editor, row.id, "Vérifications insuffisantes", 3);
+    await archiveContribution(admin, row.id, 4);
+    expect((await eraseContributionPrivateData(editor, row.id, 5)).ok).toBe(false);
+    expect((await addContributionNote(editor, row.id, { note: "Note tardive" })).ok).toBe(false);
+    expect((await eraseContributionPrivateData(admin, row.id, 5)).ok).toBe(true);
+    const erased = await db.contribution.findUniqueOrThrow({ where: { id: row.id } });
+    expect(erased.submitterEmail).toBe(""); expect(erased.storyText).toBe("Données effacées");
+    expect(erased.idempotencyKey).toBeNull();
+    expect(await db.contributionNote.count({ where: { contributionId: row.id } })).toBe(0);
+  });
+  it("contrôle les droits, les versions et les périodes", async () => {
+    const row = await received();
+    const inactive = { ...editor, isActive: false };
+    expect((await getContributionById(inactive, row.id)).ok).toBe(false);
+    expect((await startContributionReview(editor, row.id, 99)).ok).toBe(false);
+    await startContributionReview(editor, row.id, 1);
+    expect((await rejectContribution(editor, row.id, "Vérifications insuffisantes", 2)).ok).toBe(true);
+    const assigned = await received();
+    expect((await assignContribution(editor, assigned.id, { assigneeId: editor.id, expectedVersion: 1 })).ok).toBe(true);
+    const list = await listContributions(editor, { assignedTo: editor.id, from: "2000-01-01", until: "2099-12-31" });
+    expect(list.ok && list.data.items.some((item) => item.id === assigned.id)).toBe(true);
+    const empty = await listContributions(editor, { until: "2000-01-01" });
+    expect(empty.ok && empty.data.total).toBe(0);
+  });
+});

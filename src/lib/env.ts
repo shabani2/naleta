@@ -1,0 +1,60 @@
+import { z } from "zod";
+
+const envSchema = z.object({
+  APP_ENV: z.enum(["development", "test", "staging", "production"]).default("development"),
+  DATABASE_URL: z.string().min(1, "DATABASE_URL manquant"),
+  APP_URL: z.string().url("APP_URL doit être une URL valide").default("http://localhost:3001"),
+  AUTH_URL: z.string().url().optional(),
+  AUTH_SECRET: z.string().min(16, "AUTH_SECRET trop court (16 caractères minimum)"),
+  CONTRIBUTION_TRUST_PROXY: z.string().optional().transform((v) => v === "true"),
+  AUTH_TRUST_HOST: z
+    .string()
+    .optional()
+    .transform((v) => v === "true"),
+  SITE_NAME: z.string().min(1).default("Naleta Story"),
+  SITE_TAGLINE: z.string().min(1).default("Raconter la RDC telle qu'elle est vraiment"),
+  PUBLIC_CONTACT_EMAIL: z.string().email().optional().or(z.literal("")),
+  STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
+  S3_ENDPOINT: z.url().optional(),
+  S3_REGION: z.string().default("auto"),
+  S3_BUCKET: z.string().optional(),
+  S3_PREFIX: z.string().regex(/^[a-z0-9][a-z0-9/_-]*\/$/).default("media/"),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  MEDIA_ROOT: z.string().default("/app/data/media"),
+  MAX_IMAGE_BYTES: z.coerce.number().int().positive().default(5_242_880),
+  BOOTSTRAP_ADMIN_EMAIL: z.string().email().optional().or(z.literal("")),
+  BOOTSTRAP_ADMIN_PASSWORD: z.string().optional().or(z.literal("")),
+  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+});
+
+export type AppEnv = z.infer<typeof envSchema>;
+
+let cached: AppEnv | null = null;
+
+/** Variables d'environnement validées. Refuse les placeholders en production. */
+export function getEnv(): AppEnv {
+  if (cached) return cached;
+  const parsed = envSchema.safeParse(process.env);
+  if (!parsed.success) {
+    throw new Error(
+      `Configuration invalide : ${parsed.error.issues.map((i) => `${i.path.join(".")} — ${i.message}`).join("; ")}`,
+    );
+  }
+  if (parsed.data.STORAGE_DRIVER === "s3" && (!parsed.data.S3_ENDPOINT || !parsed.data.S3_BUCKET || !parsed.data.S3_ACCESS_KEY_ID || !parsed.data.S3_SECRET_ACCESS_KEY)) throw new Error("Configuration S3 incomplète.");
+  if (parsed.data.APP_ENV === "staging" && (parsed.data.STORAGE_DRIVER !== "s3" || !parsed.data.S3_BUCKET?.endsWith("-staging") || parsed.data.S3_PREFIX !== "staging/")) throw new Error("Le staging exige un bucket distinct terminé par -staging et le préfixe staging/.");
+  if (parsed.data.NODE_ENV === "production") {
+    for (const [key, value] of Object.entries(parsed.data)) {
+      if (typeof value === "string" && value.includes("CHANGE_ME")) {
+        throw new Error(`Configuration invalide : ${key} contient un placeholder`);
+      }
+    }
+  }
+  cached = parsed.data;
+  return cached;
+}
+
+/** Réinitialise le cache (tests uniquement). */
+export function resetEnvCache(): void {
+  cached = null;
+}

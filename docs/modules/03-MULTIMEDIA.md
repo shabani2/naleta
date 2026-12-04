@@ -1,0 +1,12 @@
+# M3 — Multimédia et bibliothèque de médias
+
+## Objectif
+Publier interviews vidéo, reportages et photos, organiser les médias réutilisables sans coûts d'encodage vidéo natif. M1 et M2 validés. Étendre StorageService existant, ne pas déplacer les fichiers de M1 sans migration sûre.
+
+## Fonctionnel
+- `/admin/medias` : upload image, grille/table avec aperçu, type/taille/date/crédit/alt, recherche nom/alt si renseigné (ne pas exposer chemin), sélection depuis éditeur, pagination, filtre usage, confirmation suppression admin uniquement si aucune référence. Détecter références couverture, inline et thumbnail; contrôle concurrence; si suppression physique échoue, mécanisme de reprise documenté. Pas d'upload public. Vérifier droits et alt contextuel. Images inline TipTap pour articles/portraits via assetId et alt, pas d'URL arbitraire; maintenir relations dans même transaction.
+- `/admin/videos`, `/nouveau`, `/[id]` : créer Video avec titre max 150, chapô max 300, description structurée, catégorie, URL YouTube/Vimeo (identifiant normalisé, domaines stricts, pas de fetch arbitraire), thumbnail uploadée, durée facultative positive, transcription texte facultative, auteur, SEO, featured; workflow identique aux articles. Lier articles/portraits avec relations optionnelles.
+- `/videos` : grille 16:9 avec bouton lecture visuel, titre, durée si connue, pagination et catégories. `/videos/[slug]` : thumbnail, click-to-load iframe provider, message si vidéo indisponible, description, transcription si présente, contenus liés réellement publics. Pas d'autoplay. Ajouter section vidéos accueil et navigation/sitemap. Repli accessible lien externe validé. Pas de collecte de métriques de lecture fictives.
+
+## Données, sécurité et recette
+Migration Video + relations ArticleMedia/PortraitMedia/VideoArticle/VideoPortrait, usages MediaAsset existants conservés. Traitement Sharp, quotas, limites corps et pixels; asset privé tant que pas de parent public. CSP limitée aux providers, id vidéo testé contre URL frauduleuse, URL javascript et injection. Ne pas afficher de thumbnail externe arbitraire ni mettre media privé dans cache partagé. Tester upload invalide (MIME trompeur, oversized, SVG, traversal), suppression média utilisé, persistance après restart, visibilité après retrait, plusieurs références dont une publiée, invalidation cache, workflow vidéo, embed sur mobile sans chargement initial tiers, régression M1/M2. Recette UI desktop/mobile et DoD commun. Hébergement vidéo direct exclu jusqu'à décision client.

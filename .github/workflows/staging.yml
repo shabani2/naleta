@@ -1,0 +1,71 @@
+name: Staging
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: naleta-staging-deployment
+  cancel-in-progress: false
+jobs:
+  quality:
+    uses: ./.github/workflows/quality.yml
+  deploy:
+    needs: quality
+    if: github.ref == 'refs/heads/staging' && vars.STAGING_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_URL }}
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      STAGING_URL: ${{ vars.STAGING_URL }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npm install --global vercel@68.6.0
+      - name: Fetch branch-scoped Preview configuration
+        run: vercel pull --yes --environment=preview --git-branch=staging --token="$VERCEL_TOKEN"
+      - run: pnpm exec tsx scripts/check-staging.ts
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+      - name: Build the staging artifact before migration
+        run: vercel build --yes --token="$VERCEL_TOKEN"
+      - name: Apply additive staging migrations and runtime permissions
+        run: |
+          pnpm db:migrate:deploy
+          pnpm exec tsx scripts/configure-runtime-db.ts
+          pnpm exec tsx scripts/check-staging-db.ts
+        # The scripts load only this project's Preview env, never a production URL.
+        env:
+          NALETA_LOAD_VERCEL_ENV: 'true'
+          DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+      - name: Deploy candidate without changing the staging alias
+        id: candidate
+        run: |
+          mkdir -p .tools
+          vercel deploy --prebuilt --yes --token="$VERCEL_TOKEN" > .tools/deployment-url.txt
+          deployment_url=$(tail -n 1 .tools/deployment-url.txt)
+          echo "url=$deployment_url" >> "$GITHUB_OUTPUT"
+      - name: Test the immutable candidate
+        env:
+          CANDIDATE_URL: ${{ steps.candidate.outputs.url }}
+        run: pnpm exec tsx scripts/staging-smoke.ts "$CANDIDATE_URL"
+      - name: Switch the stable staging domain after smoke success
+        env:
+          CANDIDATE_URL: ${{ steps.candidate.outputs.url }}
+        run: |
+          alias_host=$(node -e 'console.log(new URL(process.env.STAGING_URL).hostname)')
+          vercel alias set "$CANDIDATE_URL" "$alias_host" --token="$VERCEL_TOKEN"

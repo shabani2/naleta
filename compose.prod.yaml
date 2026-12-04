@@ -1,0 +1,87 @@
+# Naleta Story — production (préparé dès M1, finalisé M6).
+# La base de données n'est jamais exposée sur l'hôte en production.
+# Démarrage : `docker compose -f compose.prod.yaml up -d --build`
+name: ${COMPOSE_PROJECT_NAME:-naleta-story-prod}
+
+services:
+  db:
+    image: postgres:17.7-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-naleta}
+      POSTGRES_USER: ${POSTGRES_USER:-naleta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-naleta} -d ${POSTGRES_DB:-naleta}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-naleta}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}@db:5432/${POSTGRES_DB:-naleta}?schema=public
+      APP_DATABASE_USER: ${APP_DATABASE_USER:?APP_DATABASE_USER manquant}
+      APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?APP_DATABASE_PASSWORD manquant}
+    networks:
+      - internal
+    command: ["sh", "-c", "pnpm db:migrate:deploy && pnpm exec tsx scripts/configure-runtime-db.ts"]
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-3001}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      APP_ENV: ${APP_ENV:-production}
+      PORT: 3000
+      DATABASE_URL: postgresql://${APP_DATABASE_USER:?APP_DATABASE_USER manquant}:${APP_DATABASE_PASSWORD:?APP_DATABASE_PASSWORD manquant}@db:5432/${POSTGRES_DB:-naleta}?schema=public
+      APP_URL: ${APP_URL:?APP_URL manquant}
+      AUTH_URL: ${AUTH_URL:?AUTH_URL manquant}
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET manquant}
+      AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-false}
+      CONTRIBUTION_TRUST_PROXY: ${CONTRIBUTION_TRUST_PROXY:-false}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      MEDIA_ROOT: /app/data/media
+      MAX_IMAGE_BYTES: ${MAX_IMAGE_BYTES:-5242880}
+    volumes:
+      - media_data:/app/data/media
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  pg_data:
+    name: ${COMPOSE_PROJECT_NAME:-naleta-story-prod}_pg_data
+  media_data:
+    name: ${COMPOSE_PROJECT_NAME:-naleta-story-prod}_media_data
+
+networks:
+  internal:
+    driver: bridge

@@ -1,0 +1,379 @@
+// Schéma Prisma M1 — utilisateurs, catégories, médias, articles, audit.
+// Voir docs/03-MODELE-DONNEES.md. Les entités M2–M6 arrivent par migrations
+// additives. Identifiants UUID générés côté applicatif (crypto.randomUUID),
+// jamais de secret en réponse, aucune suppression en cascade.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum ArticleStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum VideoProvider {
+  YOUTUBE
+  VIMEO
+}
+
+model User {
+  id             String    @id
+  email          String    @unique
+  displayName    String
+  passwordHash   String
+  role           Role      @default(EDITOR)
+  isActive       Boolean   @default(true)
+  sessionVersion Int       @default(0)
+  mustChangePassword Boolean @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  articles       Article[] @relation("ArticleAuthor")
+  portraits      Portrait[] @relation("PortraitAuthor")
+  videos         Video[] @relation("VideoAuthor")
+  assignedContributions Contribution[] @relation("ContributionAssignee")
+  contributionNotes ContributionNote[] @relation("ContributionNoteAuthor")
+  conversions    ContributionConversion[] @relation("ConversionCreator")
+  uploads        MediaAsset[] @relation("MediaUploader")
+  pendingUploads MediaUpload[]
+  auditEvents    AuditEvent[] @relation("AuditActor")
+}
+
+model Category {
+  id          String    @id
+  name        String
+  slug        String    @unique
+  description String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  articles    Article[]
+  videos      Video[]
+  portraits   Portrait[]
+}
+
+model MediaAsset {
+  id         String   @id
+  storageKey String   @unique
+  mimeType   String
+  byteSize   Int
+  width      Int?
+  height     Int?
+  altText    String?
+  credit     String?
+  uploaderId String
+  uploader   User     @relation("MediaUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+  articles   Article[] @relation("ArticleCover")
+  portraitCovers Portrait[] @relation("PortraitCover")
+  videoThumbnails Video[] @relation("VideoThumbnail")
+  inlineArticles ArticleMedia[]
+  inlinePortraits PortraitMedia[]
+}
+
+model MediaUpload {
+  id String @id
+  uploaderId String
+  uploader User @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
+  sessionVersion Int
+  storageKey String @unique
+  byteSize Int
+  mimeType String
+  altText String?
+  credit String?
+  expiresAt DateTime
+  claimedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([uploaderId, createdAt])
+  @@index([expiresAt])
+}
+
+model Article {
+  id               String        @id
+  title            String
+  slug             String        @unique
+  excerpt          String
+  bodyJson         Json
+  bodyText         String        @db.Text
+  categoryId       String
+  category         Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  authorId         String
+  author           User          @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  coverMediaId     String?
+  coverMedia       MediaAsset?   @relation("ArticleCover", fields: [coverMediaId], references: [id], onDelete: Restrict)
+  status           ArticleStatus @default(DRAFT)
+  publishedAt      DateTime?
+  firstPublishedAt DateTime?
+  seoTitle         String?
+  seoDescription   String?
+  version          Int           @default(1)
+  featured         Boolean       @default(false)
+  reviewReason     String?
+  portraits        ArticlePortrait[]
+  inlineMedia      ArticleMedia[]
+  videos           VideoArticle[]
+  conversion       ContributionConversion?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  searchVector Unsupported("tsvector") @default(dbgenerated("''::tsvector"))
+
+  @@index([searchVector], type: Gin, map: "Article_search_vector_gin")
+  @@index([status, publishedAt])
+  @@index([categoryId, status, publishedAt])
+  @@index([authorId, updatedAt])
+}
+
+model Portrait {
+  id                     String          @id
+  fullName               String
+  slug                   String          @unique
+  profession             String
+  locationLabel          String?
+  province               String?
+  bioExcerpt             String
+  bodyJson               Json
+  bodyText               String          @db.Text
+  achievements           Json            @default("[]")
+  categoryId             String?
+  category               Category?       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  authorId               String
+  author                 User            @relation("PortraitAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  coverMediaId           String?
+  coverMedia             MediaAsset?     @relation("PortraitCover", fields: [coverMediaId], references: [id], onDelete: Restrict)
+  status                 ArticleStatus   @default(DRAFT)
+  publishedAt            DateTime?
+  firstPublishedAt       DateTime?
+  authorizationConfirmed Boolean         @default(false)
+  seoTitle               String?
+  seoDescription         String?
+  version                Int             @default(1)
+  featured               Boolean         @default(false)
+  reviewReason           String?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  articles               ArticlePortrait[]
+  inlineMedia            PortraitMedia[]
+  videos                 VideoPortrait[]
+  conversion             ContributionConversion?
+
+  searchVector Unsupported("tsvector") @default(dbgenerated("''::tsvector"))
+
+  @@index([searchVector], type: Gin, map: "Portrait_search_vector_gin")
+  @@index([status, publishedAt])
+  @@index([categoryId, status, publishedAt])
+  @@index([authorId, updatedAt])
+  @@index([province, status, publishedAt])
+}
+
+model ArticlePortrait {
+  articleId   String
+  article     Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  portraitId  String
+  portrait    Portrait  @relation(fields: [portraitId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@id([articleId, portraitId])
+  @@index([portraitId, articleId])
+}
+
+model Video {
+  id                String        @id
+  title             String
+  slug              String        @unique
+  excerpt           String
+  descriptionJson   Json
+  descriptionText   String        @db.Text
+  provider          VideoProvider
+  providerVideoId   String
+  sourceUrl         String
+  durationSeconds   Int?
+  transcript        String?       @db.Text
+  thumbnailMediaId  String?
+  thumbnailMedia    MediaAsset?   @relation("VideoThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: Restrict)
+  categoryId        String
+  category          Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  authorId          String
+  author            User          @relation("VideoAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  status            ArticleStatus @default(DRAFT)
+  publishedAt       DateTime?
+  firstPublishedAt  DateTime?
+  seoTitle          String?
+  seoDescription    String?
+  version           Int           @default(1)
+  featured          Boolean       @default(false)
+  reviewReason      String?
+  articles          VideoArticle[]
+  portraits         VideoPortrait[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  searchVector Unsupported("tsvector") @default(dbgenerated("''::tsvector"))
+
+  @@index([searchVector], type: Gin, map: "Video_search_vector_gin")
+  @@index([status, publishedAt])
+  @@index([categoryId, status, publishedAt])
+  @@index([authorId, updatedAt])
+  @@index([provider, providerVideoId])
+}
+
+enum ContributionKind {
+  SELF
+  OTHER
+}
+
+enum ContributionStatus {
+  RECEIVED
+  IN_REVIEW
+  NEEDS_INFO
+  ACCEPTED
+  REJECTED
+  CONVERTED
+  ARCHIVED
+}
+
+model Contribution {
+  id               String             @id
+  publicReference  String             @unique
+  idempotencyKey   String?            @unique
+  kind             ContributionKind
+  submitterName    String
+  submitterEmail   String
+  subjectName      String?
+  title            String
+  storyText        String             @db.Text
+  profession       String?
+  locationLabel    String?
+  consentAt        DateTime
+  consentVersion   String
+  rightsConfirmed  Boolean            @default(false)
+  status           ContributionStatus @default(RECEIVED)
+  assignedToId     String?
+  assignedTo       User?              @relation("ContributionAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  resolutionReason String?
+  version          Int                @default(1)
+  notes            ContributionNote[]
+  conversion       ContributionConversion?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([status, createdAt])
+  @@index([assignedToId, status])
+}
+
+model ContributionNote {
+  id             String       @id
+  contributionId String
+  contribution   Contribution @relation(fields: [contributionId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User         @relation("ContributionNoteAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  note           String       @db.Text
+  createdAt      DateTime     @default(now())
+
+  @@index([contributionId, createdAt])
+}
+
+model ContributionConversion {
+  id             String       @id
+  contributionId String       @unique
+  contribution   Contribution @relation(fields: [contributionId], references: [id], onDelete: Restrict)
+  articleId      String?      @unique
+  article        Article?     @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  portraitId     String?      @unique
+  portrait       Portrait?    @relation(fields: [portraitId], references: [id], onDelete: Restrict)
+  createdById    String
+  createdBy      User         @relation("ConversionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime     @default(now())
+}
+
+model ArticleMedia {
+  articleId String
+  article   Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  mediaId   String
+  media     MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  createdAt DateTime  @default(now())
+
+  @@id([articleId, mediaId])
+  @@index([mediaId, articleId])
+}
+
+model PortraitMedia {
+  portraitId String
+  portrait   Portrait   @relation(fields: [portraitId], references: [id], onDelete: Cascade)
+  mediaId    String
+  media      MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  createdAt  DateTime   @default(now())
+
+  @@id([portraitId, mediaId])
+  @@index([mediaId, portraitId])
+}
+
+model VideoArticle {
+  videoId   String
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  articleId String
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([videoId, articleId])
+  @@index([articleId, videoId])
+}
+
+model VideoPortrait {
+  videoId    String
+  video      Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  portraitId String
+  portrait   Portrait  @relation(fields: [portraitId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+
+  @@id([videoId, portraitId])
+  @@index([portraitId, videoId])
+}
+
+model LoginAttempt {
+  id        String   @id
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}
+
+model AuditEvent {
+  id        String   @id
+  actorId   String?
+  actor     User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  entityType String
+  entityId  String?
+  requestId String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model SiteSettings {
+  id String @id @default("site")
+  name String @default("Naleta Story")
+  tagline String @default("Raconter la RDC telle qu'elle est vraiment")
+  description String @default("Un média éditorial et participatif consacré aux histoires congolaises.")
+  contactEmail String?
+  socialLinks Json @default("[]")
+  legalNotice String @default("") @db.Text
+  privacyPolicy String @default("") @db.Text
+  legalApproved Boolean @default(false)
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+}

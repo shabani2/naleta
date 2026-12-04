@@ -1,0 +1,147 @@
+import Link from "next/link";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { formatDuration, listAdminVideos } from "@/features/videos/service";
+import { requireStaff } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+
+const STATUS_LABEL: Record<string, string> = {
+  DRAFT: "Brouillon",
+  IN_REVIEW: "En relecture",
+  PUBLISHED: "Publié",
+  ARCHIVED: "Archivé",
+};
+
+const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline" | "success"> = {
+  DRAFT: "secondary",
+  IN_REVIEW: "default",
+  PUBLISHED: "success",
+  ARCHIVED: "outline",
+};
+
+export default async function AdminVideosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ statut?: string; page?: string }>;
+}): Promise<React.JSX.Element> {
+  const user = await requireStaff();
+  const params = await searchParams;
+  if ((params.page !== undefined && (!/^\d+$/.test(params.page) || Number(params.page) < 1 || Number(params.page) > 10000)) || (params.statut !== undefined && !["", "DRAFT", "IN_REVIEW", "PUBLISHED", "ARCHIVED"].includes(params.statut))) return <div className="space-y-4"><h1 className="text-3xl font-bold">Vidéos</h1><p role="alert">Filtres invalides. Réinitialisez la liste.</p><Link href="/admin/videos">Réinitialiser les filtres</Link></div>;
+  const status = ["DRAFT", "IN_REVIEW", "PUBLISHED", "ARCHIVED"].includes(params.statut ?? "")
+    ? (params.statut as "DRAFT" | "IN_REVIEW" | "PUBLISHED" | "ARCHIVED")
+    : undefined;
+  const page = Math.max(1, Number(params.page ?? "1") || 1);
+  const result = await listAdminVideos(user, { page, pageSize: 20, status });
+  if (!result.ok) throw new Error(result.error.message);
+  const { items, total, totalPages } = result.data;
+
+  const href = (overrides: { statut?: string; page?: number }): string => {
+    const query = new URLSearchParams();
+    const s = overrides.statut ?? status ?? "";
+    if (s) query.set("statut", s);
+    if ((overrides.page ?? page) > 1) query.set("page", String(overrides.page ?? page));
+    const q = query.toString();
+    return q ? `/admin/videos?${q}` : "/admin/videos";
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold tracking-tight">Vidéos</h1>
+          <p className="mt-1 text-sm text-muted-foreground" role="status">
+            {total} vidéo{total > 1 ? "s" : ""} — page {page} sur {totalPages}
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/admin/videos/nouveau">Créer une vidéo</Link>
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
+        <Link href={href({ statut: "", page: 1 })}>
+          <Badge variant={!status ? "default" : "outline"}>Toutes</Badge>
+        </Link>
+        {Object.entries(STATUS_LABEL).map(([value, label]) => (
+          <Link key={value} href={href({ statut: value, page: 1 })}>
+            <Badge variant={status === value ? "default" : "outline"}>{label}</Badge>
+          </Link>
+        ))}
+      </div>
+
+      {items.length > 0 ? (
+        <>
+          <div className="hidden rounded-xl border bg-card md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Titre</TableHead>
+                  <TableHead>Source</TableHead>
+                  <TableHead>Durée</TableHead>
+                  <TableHead>Statut</TableHead>
+                  <TableHead>Mise à jour</TableHead>
+                  <TableHead><span className="sr-only">Actions</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((video) => (
+                  <TableRow key={video.id}>
+                    <TableCell className="max-w-md font-medium">{video.title}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{video.provider === "YOUTUBE" ? "YouTube" : "Vimeo"}</Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {formatDuration(video.durationSeconds) ?? "—"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={STATUS_VARIANT[video.status]}>{STATUS_LABEL[video.status]}</Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(video.updatedAt)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/admin/videos/${video.id}`}>Ouvrir</Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <ul className="space-y-3 md:hidden">
+            {items.map((video) => (
+              <li key={video.id} className="rounded-xl border bg-card p-4">
+                <p className="font-medium">{video.title}</p>
+                <p className="text-sm text-muted-foreground">
+                  {video.provider === "YOUTUBE" ? "YouTube" : "Vimeo"}
+                  {formatDuration(video.durationSeconds) ? ` · ${formatDuration(video.durationSeconds)}` : ""}
+                </p>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <Badge variant={STATUS_VARIANT[video.status]}>{STATUS_LABEL[video.status]}</Badge>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href={`/admin/videos/${video.id}`}>Ouvrir</Link>
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground" role="status">
+          Aucune vidéo ici : créez un brouillon pour commencer.
+        </p>
+      )}
+    </div>
+  );
+}

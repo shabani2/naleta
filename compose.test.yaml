@@ -1,0 +1,19 @@
+name: naleta-story-tests
+services:
+  db:
+    image: postgres:17.7-bookworm
+    ports:
+      - "127.0.0.1:5544:5432"
+    environment:
+      POSTGRES_DB: naleta_test_m4
+      POSTGRES_USER: naleta_test
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configurer .env.test.local}
+    volumes:
+      - test_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U naleta_test -d naleta_test_m4"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  test_pg_data:

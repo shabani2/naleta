@@ -1,0 +1,17 @@
+# M6 — Administration, supervision et mise en production préparée
+
+## Objectif
+Consolider les écrans admin introduits depuis M1, compléter gouvernance et exploitation. M1–M5 validés. Pas de réécriture générale du back-office ni de fonctionnalités sociales non demandées.
+
+## Fonctionnalités
+- `/admin` : compteurs réels (articles/portraits/vidéos par statut, contributions reçues/en cours, contenus à valider, médias), tendances éditoriales par semaine si données, listes à traiter et liens utiles. Pas de visiteurs, taux d'engagement, revenus ou analytics inventés; un rédacteur voit uniquement données permises, admin supervise.
+- `/admin/utilisateurs` : liste, créer compte interne avec mot de passe initial sécurisé via procédure documentée (jamais affiché dans liste/logs), changement obligatoire si temporaire (flag et restriction serveur), modifier nom/rôle, désactiver/réactiver, reset/révocation de session, changement personnel mot de passe avec vérification ancien secret. ADMIN seulement hors compte personnel. Protection dernier ADMIN actif atomique même requêtes concurrentes; sessionVersion incrémentée à changement de rôle/mot de passe/désactivation. Ne pas supprimer auteurs historiques.
+- `/admin/categories`, `/admin/medias`, `/admin/articles`, `/admin/portraits`, `/admin/videos`, `/admin/contributions` : homogénéiser UX, filtres, badges, erreurs et permissions. Catégories référencées désactivables, slug stable et références historiques préservées; actions destructives confirmées. Aucun bulk risqué dans MVP.
+- `/admin/audit` : lecture seule admin, filtres date/action/type, pagination, détails sans secrets ni PII; audit des transitions, comptes, paramètres, opérations sensibles. Événements append-only au niveau application; accès DB restreint; ne pas prétendre audit inviolable face à administrateur DB.
+- `/admin/parametres` : SiteSettings singleton, nom/slogan/description, email public et liens sociaux valides, SEO global si utile; source de vérité en DB, valeurs initiales source et fallback env pour contact si pertinent; invalider layout/métadonnées après mise à jour. Pages légales avec textes validés, ne pas inventer conformité. Aucun secret dans interface.
+
+## Exploitation et livraison
+Finaliser compose.prod.yaml, image standalone non-root, job migrate deploy, healthchecks, restart policy, volumes persistants, reverse proxy TLS à documenter, secrets, sauvegarde DB + médias avec procédure de restauration cohérente testée sur environnement isolé. Proposer objectifs RPO/RTO et politique rétention à valider; documenter `pg_dump`/restore et copie volume avec cohérence (maintenance ou snapshot approprié), ne pas tester sur données réelles. Vérifier build sans accès à DB de production, séparation dev/test/prod, audit dépendances, journaux, limites et droits. Ne pas déployer vers fournisseur sans demande.
+
+## Recette finale
+Tester dernière protection admin (concurrence incluse), utilisateur désactivé/session obsolète, changement mdp et rôle, reset, droits éditeur, audit sans PII, stats exactes sur fixtures, paramètres et revalidation, archive média/contribution, parcours complet public → soumission → conversion → publication → recherche → retrait. Vérifier 404 brouillon, assets privés, accessibilité et captures, e2e régression, build et redémarrage avec données. Restaurer DB et médias en test, documenter résultats et bloqueurs. Fournir guide utilisateur interne (rédacteur/admin), guide exploitation et liste des décisions client ouvertes. Marquer implémenté à vérifier, pas validé sans propriétaire.

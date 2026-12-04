@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-night: var(--night);
+  --color-night-foreground: var(--night-foreground);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+:root {
+  /* Thème clair éditorial — voir docs/02-DESIGN-SYSTEM.md */
+  --background: #f6f8fc;
+  --foreground: #101b2d;
+  --card: #ffffff;
+  --card-foreground: #101b2d;
+  --popover: #ffffff;
+  --popover-foreground: #101b2d;
+  --primary: #0759c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eef7;
+  --secondary-foreground: #101b2d;
+  --muted: #eef2f8;
+  --muted-foreground: #526174;
+  --accent: #ff9000;
+  --accent-foreground: #101b2d;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --success: #18794e;
+  --success-foreground: #ffffff;
+  --border: #dce3ec;
+  --input: #dce3ec;
+  --ring: #0759c7;
+  --brand: #0874ff;
+  --night: #0a1830;
+  --night-foreground: #f5f7fa;
+  --radius: 0.625rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  /* Colonne de lecture immersive (détail article) : 65–75 caractères. */
+  .prose-reading {
+    max-width: 44rem;
+    font-size: 1.125rem;
+    line-height: 1.75;
+  }
+
+  @media (max-width: 640px) {
+    .prose-reading {
+      font-size: 1rem;
+    }
+  }
+}

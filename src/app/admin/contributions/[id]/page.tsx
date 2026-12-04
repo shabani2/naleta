@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { db } from "@/lib/db";
+import { listActiveCategories } from "@/features/categories/service";
+import { getContributionById } from "@/features/contributions/service";
+import { getSessionUser, requireStaff } from "@/lib/session";
+import { ContributionDetail } from "./detail-client";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Examiner la proposition",
+  robots: { index: false, follow: false },
+};
+
+export default async function ContributionDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<React.JSX.Element> {
+  const user = await requireStaff();
+  const { id } = await params;
+  const session = await getSessionUser();
+  if (!session) notFound();
+  const result = await getContributionById(user, id);
+  if (!result || !result.ok) notFound();
+  const [staff, categories] = await Promise.all([
+    db.user
+      .findMany({
+        where: { isActive: true, role: { in: ["ADMIN", "EDITOR"] } },
+        orderBy: { displayName: "asc" },
+        select: { id: true, displayName: true, role: true },
+      })
+      .catch(() => []),
+    listActiveCategories().catch(() => []),
+  ]);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="font-mono text-xs text-muted-foreground">{result.data.publicReference}</p>
+        <h1 className="font-display mt-1 line-clamp-2 break-words text-2xl font-bold tracking-tight md:text-3xl">
+          {result.data.title}
+        </h1>
+      </div>
+      <ContributionDetail
+        contribution={result.data}
+        staff={staff}
+        categories={categories}
+        isAdmin={user.role === "ADMIN"}
+      />
+    </div>
+  );
+}

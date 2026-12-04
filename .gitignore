@@ -1,0 +1,36 @@
+# Dépendances et génération
+node_modules/
+.vercel/
+.pnpm-store/
+.next/
+*.tsbuildinfo
+out/
+dist/
+build/
+
+# Environnements locaux (jamais committés)
+.env
+.env*.local
+!.env.example
+
+# Prisma
+prisma/migrations/dev.db*
+
+# Médias locaux et volumes
+data/
+media/
+
+# Outils installés localement dans le dépôt (contournement sandbox)
+/.tools/
+/.npm-cache/
+
+# Tests et couverture
+coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Système
+.DS_Store
+Thumbs.db
+*.log
