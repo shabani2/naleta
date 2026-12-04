@@ -1,3 +1,5 @@
+export {};
+
 async function main() {
   const raw = process.argv[2]; if (!raw) throw new Error("URL requise.");
   const base = new URL(raw);

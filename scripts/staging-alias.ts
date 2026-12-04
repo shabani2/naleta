@@ -1,3 +1,5 @@
+export {};
+
 async function main() {
   const candidate = new URL(process.argv[2] ?? "");
   const stable = new URL(process.env["STAGING_URL"] ?? "");
