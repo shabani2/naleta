@@ -65,7 +65,7 @@ test("contribution anonyme → rédaction → conversion → publication → ret
   await page.getByRole("button", { name: /soumettre en relecture/i }).click();
   await expect(page.getByText(/soumis en relecture/i)).toBeVisible();
   await page.getByRole("button", { name: "Publier", exact: true }).click();
-  await expect(page.getByText(/article publié/i)).toBeVisible();
+  await expect(page.getByText("Article publié", { exact: true })).toBeVisible();
   await visitor.reload(); await visitor.getByRole("link", { name: new RegExp(title) }).first().click();
   await expect(visitor).toHaveURL(/\/histoires\/[^/?]+$/);
   const publicUrl = visitor.url();
