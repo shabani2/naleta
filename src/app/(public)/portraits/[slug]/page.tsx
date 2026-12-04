@@ -2,6 +2,7 @@ import { RelatedContent } from "@/features/search/related-content";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { BRAND_BANNER } from "@/lib/brand";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -44,7 +45,7 @@ export async function generateMetadata({
       type: "profile",
       ...(portrait.coverMediaId
         ? { images: [{ url: `/api/media/${portrait.coverMediaId}` }] }
-        : {}),
+        : { images: [BRAND_BANNER] }),
     },
   };
 }

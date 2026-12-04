@@ -192,3 +192,14 @@ Pour toute décision modifiée : date, demande explicite ou hypothèse, alternat
   Ce choix remplace le monogramme provisoire dans les points d’entrée du site.
 - Bootstrap staging interactif dans un terminal local, mot de passe masqué et
   confirmé, sans stockage de l’email ni du secret dans la configuration versionnée.
+
+## Icône SVG et bannière — 4 décembre 2026
+
+- Nouvelle instruction explicite : utiliser le SVG comme icône de marque,
+  placer le JPEG de bannière aux emplacements adaptés et publier sur staging.
+  Elle complète et remplace le choix du JPEG comme petit logo.
+- SVG d’origine utilisé sans modification ; favicons ICO/Apple convertis à
+  partir du SVG. Conventions de métadonnées de la version Next.js installée.
+- Bannière sans recadrage sur accueil et À propos. Partage global avec repli
+  pour les contenus sans couverture ; aucune couverture réelle remplacée.
+  Pas de nouveau service, module métier, migration ou déploiement VPS.

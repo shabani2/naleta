@@ -50,3 +50,13 @@ usage. Il remplace le logo provisoire dans l’en-tête, le pied de page et
 l’administration. Le fichier original est conservé dans `public/brand/` ; le
 composant `BrandLogo` masque les marges au rendu et conserve le lettrage blanc,
 le pictogramme bleu/orange et le fond. Aucun nouveau logo n’a été redessiné.
+
+## Icône et bannière fournies — 4 décembre 2026
+
+Le SVG fourni devient le pictogramme partagé et l’icône du navigateur.
+L’ICO et le PNG Apple sont des conversions techniques du même dessin.
+Le JPEG de bannière est affiché entier sur les emplacements institutionnels :
+accueil et À propos. Il sert aussi aux partages sans couverture éditoriale.
+Le précédent JPEG de logo est conservé comme source historique ; il n’est
+plus utilisé comme petit logo. Les pictogrammes fonctionnels Lucide restent
+liés à leurs actions, pour conserver leur sens et leur accessibilité.

@@ -2,6 +2,7 @@ import { RelatedContent } from "@/features/search/related-content";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { BRAND_BANNER } from "@/lib/brand";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -46,7 +47,7 @@ export async function generateMetadata({
       type: "video.other",
       ...(video.thumbnailMediaId
         ? { images: [{ url: `/api/media/${video.thumbnailMediaId}` }] }
-        : {}),
+        : { images: [BRAND_BANNER] }),
     },
   };
 }

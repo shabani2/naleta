@@ -518,3 +518,31 @@ Les anciennes descriptions sont conservées pour la continuité.
   URL : https://naleta-staging.vercel.app.
 - Contrôle final : zéro administrateur actif. Terminal de saisie relancé ;
   création du compte toujours en attente des informations du propriétaire.
+
+## Icône vectorielle et bannière — 4 décembre 2026
+
+- Le propriétaire fournit `favicon analeta.svg` et `naleta linkdin banner .jpg`
+  et autorise explicitement le push et la publication sur le staging existant.
+- Icône SVG conservée à l’identique dans `src/app/icon.svg`. Le composant
+  `BrandLogo` l’utilise dans les en-têtes public/admin et le pied de page,
+  avec le nom lisible. Ajout sur connexion et changement du mot de passe.
+  Next.js expose le favicon ICO (16/32/48 px) et l’icône Apple PNG (180 px),
+  conversions du même SVG via Sharp, sans nouveau dessin ni dépendance.
+- Bannière originale 3385 × 1189 conservée dans `public/brand/naleta-banner.jpg`.
+  Affichage entier et responsive : accueil sans contenu dans la une ; accueil
+  avec articles dans la mission ; introduction de la page À propos.
+  Partage Open Graph global, avec conservation des couvertures éditoriales
+  quand présentes et bannière comme image de repli. Carte Twitter grand format.
+- Vérifications locales : lint, types, 82 tests unitaires et build réussis.
+  Recette navigateur de l’accueil, À propos et connexion à 360/768/1440 px :
+  SVG/ICO/Apple en HTTP 200, bannière sans déformation, métadonnées OG,
+  aucun débordement ni violation axe WCAG A/AA. Icône admin chargée aux
+  trois tailles. Captures et logs : `.tools/verification/brand-*`.
+- Premier essai de recette interrompu par le contexte navigateur axe, puis
+  par un sélecteur d’en-tête absent sur connexion. Contexte explicite et
+  sélecteur adaptés ; icône ajoutée aux écrans d’authentification et recette
+  finale intégralement réussie. Anciennes images des fixtures locales absentes
+  sans rapport avec les nouveaux visuels ; aucun changement du stockage.
+- SHA-256 du SVG et du JPEG identiques aux fichiers fournis. Aucune migration
+  ni modification de données nécessaire. Docker app/DB existants sains.
+  Pipeline distante et publication encore à confirmer dans l’entrée suivante.

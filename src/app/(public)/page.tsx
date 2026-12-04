@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 import { Button } from "@/components/ui/button";
+import { BrandBanner } from "@/components/layout/brand-banner";
+import { BRAND_BANNER } from "@/lib/brand";
 import {
   ArticleCard,
   EmptyState,
@@ -25,6 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: site.name,
       description: site.mission,
       type: "website",
+      images: [BRAND_BANNER],
     },
   };
 }
@@ -48,16 +51,19 @@ export default async function HomePage(): Promise<React.JSX.Element> {
         {hero ? (
           <FeaturedArticle article={hero} />
         ) : (
-          <div className="rounded-xl bg-night p-8 text-night-foreground md:p-14">
-            <h1 className="font-display text-3xl font-bold leading-tight tracking-tight md:text-5xl">
-              {site.tagline}
-            </h1>
-            <p className="mt-4 max-w-2xl leading-relaxed text-night-foreground/80">
-              {site.mission}
-            </p>
-            <p className="mt-6 text-sm text-night-foreground/70">
-              Les premières histoires sont en cours de rédaction : revenez bientôt.
-            </p>
+          <div className="overflow-hidden rounded-xl bg-night text-night-foreground">
+            <BrandBanner eager className="rounded-none" />
+            <div className="p-8 md:p-14">
+              <h1 className="font-display text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+                {site.tagline}
+              </h1>
+              <p className="mt-4 max-w-2xl leading-relaxed text-night-foreground/80">
+                {site.mission}
+              </p>
+              <p className="mt-6 text-sm text-night-foreground/70">
+                Les premières histoires sont en cours de rédaction. Revenez bientôt.
+              </p>
+            </div>
           </div>
         )}
       </section>
@@ -171,6 +177,7 @@ export default async function HomePage(): Promise<React.JSX.Element> {
 
       <section aria-label="Mission" className="border-t bg-card">
         <div className="mx-auto w-full max-w-[1280px] px-4 py-12 md:px-6">
+          {hero && <BrandBanner className="mb-8" />}
           <h2 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
             Notre mission
           </h2>

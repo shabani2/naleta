@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getSiteIdentity } from "@/lib/site";
+import { BrandBanner } from "@/components/layout/brand-banner";
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteIdentity();
@@ -14,6 +15,7 @@ export default async function AProposPage(): Promise<React.JSX.Element> {
   const site = await getSiteIdentity();
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-6">
+      <BrandBanner eager className="mb-10" />
       <p className="text-sm font-semibold uppercase tracking-wide text-primary">À propos</p>
       <h1 className="font-display mt-2 max-w-3xl text-3xl font-bold leading-tight tracking-tight md:text-5xl">
         {site.tagline}

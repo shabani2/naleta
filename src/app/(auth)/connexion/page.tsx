@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionUser } from "@/lib/session";
 import { LoginForm } from "./login-form";
+import { BrandLogo } from "@/components/layout/brand-logo";
 
 export const metadata: Metadata = {
   title: "Connexion",
@@ -23,9 +24,12 @@ export default async function ConnexionPage({
   const next = params.next && params.next.startsWith("/") ? params.next : "/admin";
 
   return (
-    <div className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col justify-center px-4 py-12">
+    <main id="contenu" className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col justify-center px-4 py-12">
       <Card>
         <CardHeader>
+          <Link href="/" className="mb-4 w-fit" aria-label="Naleta Story — accueil">
+            <BrandLogo decorative />
+          </Link>
           <CardTitle className="font-display text-2xl">Espace de rédaction</CardTitle>
           <CardDescription>
             Connectez-vous avec votre compte d’équipe pour écrire et valider les histoires.
@@ -45,6 +49,6 @@ export default async function ConnexionPage({
           </p>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

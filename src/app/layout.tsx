@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
 import { getSiteIdentity } from "@/lib/site";
 import { getEnv } from "@/lib/env";
+import { BRAND_BANNER } from "@/lib/brand";
 import "@/styles/globals.css";
 
 const display = localFont({
@@ -32,6 +33,15 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s — ${site.name}`,
     },
     description: site.description,
+    openGraph: {
+      title: site.name,
+      description: site.description,
+      siteName: site.name,
+      locale: "fr_CD",
+      type: "website",
+      images: [BRAND_BANNER],
+    },
+    twitter: { card: "summary_large_image" },
   };
 }
 
