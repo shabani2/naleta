@@ -17,6 +17,12 @@ describe("isolation du staging", () => {
     for (const key of ["../secret", "/absolute", "year/../secret", "year//secret", "year\\file", "year/./file"]) expect(() => assertStorageKey(key)).toThrow();
     expect(assertStorageKey("2026/12/uuid.png")).toBe("2026/12/uuid.png");
   });
+  it("autorise les secrets R2 non exportables uniquement après vérification des métadonnées", () => {
+    const redacted = { ...env, S3_ACCESS_KEY_ID: undefined, S3_SECRET_ACCESS_KEY: undefined };
+    expect(() => assertStagingConfig(redacted)).toThrow();
+    expect(() => assertStagingConfig(redacted, true, true)).not.toThrow();
+    expect(() => assertStagingConfig({ ...redacted, AUTH_SECRET: "[SENSITIVE]" }, true, true)).toThrow();
+  });
   it("borne les métadonnées du téléversement direct", () => {
     expect(remoteUploadSchema.safeParse({ byteSize:5242880, mimeType:"image/png" }).success).toBe(true);
     for (const input of [{ byteSize:5242881,mimeType:"image/png" }, { byteSize:10,mimeType:"image/svg+xml" }, { byteSize:10,mimeType:"image/png",storageKey:"attacker" }]) expect(remoteUploadSchema.safeParse(input).success).toBe(false);

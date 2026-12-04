@@ -1,6 +1,6 @@
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
-import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand, HeadBucketCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { getEnv } from "@/lib/env";
 
@@ -40,6 +40,14 @@ export async function deleteStoredMedia(key: string) {
   if (env.STORAGE_DRIVER === "local") { await unlink(localPath(key)); return; }
   const client = s3();
   try { await client.send(new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: env.S3_PREFIX + key })); } finally { client.destroy(); }
+}
+/** Contrôle en lecture seule, sans exposer les informations du fournisseur. */
+export async function checkStorageConnection() {
+  const env = getEnv();
+  if (env.STORAGE_DRIVER !== "s3") return;
+  const client = s3();
+  try { await client.send(new HeadBucketCommand({ Bucket: env.S3_BUCKET }), { abortSignal: AbortSignal.timeout(10000) }); }
+  finally { client.destroy(); }
 }
 export async function signRawUpload(key: string, byteSize: number, mimeType: string) {
   const env = getEnv(); if (env.STORAGE_DRIVER !== "s3") throw new Error("Stockage distant requis."); assertStorageKey(key);

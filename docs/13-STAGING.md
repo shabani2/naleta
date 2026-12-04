@@ -77,10 +77,10 @@ sur la boucle locale du runner et ne sert jamais de stockage applicatif distant.
 3. Construire l’application et tester les parcours navigateur local et S3.
 4. Sur `staging` uniquement, récupérer les variables Preview de cette branche.
 5. Refuser toute configuration qui ne cible pas les ressources staging attendues.
-6. Construire l’artefact avant de modifier le schéma distant.
+6. Vérifier le build source avant de modifier le schéma distant.
 7. Appliquer `prisma migrate deploy`, puis les droits du rôle applicatif.
-8. Déployer un candidat Preview, sans `--prod`.
-9. Vérifier santé DB, recherche, 404, protection admin, robots et `noindex`.
+8. Construire le candidat sur Vercel avec ses secrets non exportables, cible Preview explicite.
+9. Vérifier santé DB/R2, recherche, 404, protection admin, robots et `noindex`.
 10. Basculer l’alias stable seulement après réussite du smoke.
 
 `vercel.json` désactive les déploiements Git automatiques : GitHub Actions
@@ -88,6 +88,12 @@ est l’unique circuit de livraison. La concurrence est sérialisée. Un échec
 de smoke laisse l’ancien alias en place. Une migration est déjà appliquée
 à ce stade : utiliser des migrations compatibles avec la version précédente.
 Ne jamais lancer de rollback SQL destructif automatiquement.
+
+Les clés R2 sont des variables Vercel de type Secret (`sensitive`), limitées
+à Preview/branche staging. Le runner contrôle leur présence et leur portée
+par métadonnées, sans exporter leurs valeurs. Le build local de validation
+utilise une configuration factice ; seul le build distant produit le candidat.
+La route de santé vérifie également l’accès R2 en lecture seule (`HeadBucket`).
 
 ## Médias et confidentialité
 

@@ -42,7 +42,14 @@ jobs:
         env:
           DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
       - name: Build the staging artifact before migration
-        run: vercel build --yes --token="$VERCEL_TOKEN"
+        run: pnpm build
+        # Validate the source before migration; non-exportable R2 secrets stay
+        # on Vercel, which builds the deployable candidate with its own env.
+        env:
+          APP_ENV: test
+          STORAGE_DRIVER: local
+          DATABASE_URL: postgresql://build:build@127.0.0.1:1/build
+          AUTH_SECRET: build-only-not-a-runtime-secret-1234567890
       - name: Apply additive staging migrations and runtime permissions
         run: |
           pnpm db:migrate:deploy
@@ -56,7 +63,7 @@ jobs:
         id: candidate
         run: |
           mkdir -p .tools
-          vercel deploy --prebuilt --yes --token="$VERCEL_TOKEN" > .tools/deployment-url.txt
+          vercel deploy --yes --target=preview --meta githubCommitRef=staging --meta githubCommitSha="$GITHUB_SHA" --token="$VERCEL_TOKEN" > .tools/deployment-url.txt
           deployment_url=$(tail -n 1 .tools/deployment-url.txt)
           echo "url=$deployment_url" >> "$GITHUB_OUTPUT"
       - name: Test the immutable candidate
