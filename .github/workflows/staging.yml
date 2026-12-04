@@ -63,7 +63,7 @@ jobs:
         id: candidate
         run: |
           mkdir -p .tools
-          vercel deploy --yes --target=preview --meta githubCommitRef=staging --meta githubCommitSha="$GITHUB_SHA" --token="$VERCEL_TOKEN" > .tools/deployment-url.txt
+          vercel deploy --yes --environment=preview --meta githubCommitRef=staging --meta githubCommitSha="$GITHUB_SHA" --token="$VERCEL_TOKEN" > .tools/deployment-url.txt
           deployment_url=$(tail -n 1 .tools/deployment-url.txt)
           echo "url=$deployment_url" >> "$GITHUB_OUTPUT"
       - name: Test the immutable candidate
@@ -73,6 +73,6 @@ jobs:
       - name: Switch the stable staging domain after smoke success
         env:
           CANDIDATE_URL: ${{ steps.candidate.outputs.url }}
-        run: |
-          alias_host=$(node -e 'console.log(new URL(process.env.STAGING_URL).hostname)')
-          vercel alias set "$CANDIDATE_URL" "$alias_host" --token="$VERCEL_TOKEN"
+        run: pnpm exec tsx scripts/staging-alias.ts "$CANDIDATE_URL"
+      - name: Verify the stable staging domain
+        run: pnpm exec tsx scripts/staging-smoke.ts "$STAGING_URL"

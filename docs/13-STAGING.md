@@ -95,6 +95,17 @@ par métadonnées, sans exporter leurs valeurs. Le build local de validation
 utilise une configuration factice ; seul le build distant produit le candidat.
 La route de santé vérifie également l’accès R2 en lecture seule (`HeadBucket`).
 
+La première initialisation d’un projet Vercel exige un déploiement étiqueté
+Production par la plateforme. Pour `naleta-staging`, une page technique statique
+sans données ni secrets a été créée une seule fois avec `--prod --skip-domain`.
+Elle ne porte aucun alias. Les déploiements applicatifs ciblent explicitement
+Preview ; la production métier demeure le futur VPS.
+
+Le script `staging-alias.ts` utilise l’API Vercel avec le jeton CI limité.
+Avant la bascule, il vérifie projet, état READY, branche et SHA du candidat,
+et refuse un candidat Production. Le domaine stable est ensuite soumis au même
+smoke HTTP. La CLI d’alias cherchait un utilisateur hors de la portée du jeton.
+
 ## Médias et confidentialité
 
 Le navigateur demande un ticket authentifié, envoie le fichier directement
