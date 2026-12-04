@@ -56,13 +56,30 @@ jobs:
       - run: pnpm exec next typegen
       - run: pnpm lint && pnpm typecheck && pnpm test
       - run: pnpm db:migrate:deploy && pnpm test:integration
+      # Historical MinIO images are no longer publicly pullable. Build the
+      # exact upstream source used by our isolated local storage regression.
+      - uses: actions/checkout@v6
+        with:
+          repository: minio/minio
+          ref: 32d8e5209f029a1fb7235308ab32253bface1001
+          path: .tools/test-minio
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.24.6'
+          cache-dependency-path: .tools/test-minio/go.sum
+      - name: Build isolated S3-compatible test service
+        working-directory: .tools/test-minio
+        env:
+          CGO_ENABLED: '0'
+        run: go build -trimpath -o "$RUNNER_TEMP/naleta-test-minio" .
       - name: Start isolated S3-compatible test service
-        run: >-
-          docker run -d --rm --name naleta-test-s3 -p 9000:9000
-          -e MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY"
-          -e MINIO_API_CORS_ALLOW_ORIGIN=http://localhost:3101,http://localhost:3102
-          minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
-          server /data
+        env:
+          MINIO_ROOT_USER: ${{ env.S3_ACCESS_KEY_ID }}
+          MINIO_ROOT_PASSWORD: ${{ env.S3_SECRET_ACCESS_KEY }}
+          MINIO_API_CORS_ALLOW_ORIGIN: http://localhost:3101,http://localhost:3102
+        run: |
+          "$RUNNER_TEMP/naleta-test-minio" server --address 127.0.0.1:9000 "$RUNNER_TEMP/naleta-s3" > /tmp/naleta-s3.log 2>&1 &
       - name: Wait for S3 test service
         run: for i in {1..30}; do curl -fsS "$S3_ENDPOINT/minio/health/ready" && exit 0; sleep 1; done; exit 1
       - run: pnpm exec tsx scripts/setup-test-storage.ts

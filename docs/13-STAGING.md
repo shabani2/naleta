@@ -67,6 +67,10 @@ retirer ; ne pas autoriser `*` ou tous les projets `*.vercel.app`.
 `.github/workflows/quality.yml` contrôle les PR et sert de workflow réutilisable.
 PostgreSQL et MinIO y sont éphémères, avec données synthétiques exclusivement.
 Les secrets de déploiement ne sont pas accessibles au job qualité.
+Le serveur MinIO de test est compilé depuis le commit amont figé
+`32d8e5209f029a1fb7235308ab32253bface1001` avec Go 1.24.6 ; ses images
+historiques ne sont plus téléchargeables publiquement. Il écoute uniquement
+sur la boucle locale du runner et ne sert jamais de stockage applicatif distant.
 
 1. Installer le lockfile figé et générer Prisma et les types Next.js.
 2. Lancer lint, types, unitaires, intégration et tests S3 réels sur MinIO.
