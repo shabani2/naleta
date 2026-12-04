@@ -17,8 +17,8 @@ build/
 prisma/migrations/dev.db*
 
 # Médias locaux et volumes
-data/
-media/
+/data/
+/media/
 
 # Outils installés localement dans le dépôt (contournement sandbox)
 /.tools/
