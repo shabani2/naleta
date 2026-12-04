@@ -185,3 +185,13 @@ production n’est créé ou activé dans ce chantier.
 - [Authentification R2 et portée des jetons](https://developers.cloudflare.com/r2/api/tokens/)
 - [CORS R2](https://developers.cloudflare.com/r2/buckets/cors/)
 - [Cycle de vie R2](https://developers.cloudflare.com/r2/buckets/object-lifecycles/)
+
+## Bootstrap interactif sous Windows
+
+Depuis le dépôt local : `pnpm admin:bootstrap:staging`.
+La fenêtre demande votre adresse email, un mot de passe temporaire de 14 à
+128 caractères, puis sa confirmation. Les deux saisies du mot de passe sont
+masquées. Le script charge uniquement `.env.staging.local`, refuse une autre
+base que Neon `naleta_staging` et nettoie ses variables de session en quittant.
+Un compte existant reste inchangé. Après réussite, ouvrez `/connexion` sur le
+staging et remplacez le mot de passe temporaire. Aucun secret à envoyer au chat.

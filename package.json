@@ -20,7 +20,8 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
-    "admin:bootstrap": "tsx --env-file=.env scripts/admin-bootstrap.ts"
+    "admin:bootstrap": "tsx --env-file=.env scripts/admin-bootstrap.ts",
+    "admin:bootstrap:staging": "pwsh -NoProfile -File scripts/admin-bootstrap-staging.ps1"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1184.0",

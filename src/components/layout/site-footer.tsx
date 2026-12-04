@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { getSiteIdentity } from "@/lib/site";
+import { BrandLogo } from "./brand-logo";
 
 export async function SiteFooter(): Promise<React.JSX.Element> {
   const site = await getSiteIdentity();
@@ -8,7 +9,7 @@ export async function SiteFooter(): Promise<React.JSX.Element> {
     <footer className="bg-night text-night-foreground">
       <div className="mx-auto grid w-full max-w-[1280px] gap-8 px-4 py-12 sm:grid-cols-2 md:px-6 lg:grid-cols-3">
         <div>
-          <p className="font-display text-xl font-bold">{site.name}</p>
+          <BrandLogo className="w-56" />
           <p className="mt-1 text-sm text-night-foreground/80">{site.tagline}</p>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-night-foreground/70">
             {site.mission}

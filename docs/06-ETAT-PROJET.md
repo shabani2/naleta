@@ -487,3 +487,28 @@ Les anciennes descriptions sont conservées pour la continuité.
 - La reprise confirme 78 tests unitaires et l’audit production sans vulnérabilité
   connue. Parcours étendu recherche/publication/retrait : mobile réussi et relance
   desktop réussie, sans suppression d’assertion.
+
+## Logo fourni et bootstrap interactif — 4 décembre 2026
+
+- Le propriétaire fournit `social media naleta.jpg` et demande son utilisation
+  comme logo. Original copié sans retouche dans `public/brand/naleta-story.jpg`.
+  Le composant partagé cadre les marges avec CSS et Next Image optimise la
+  livraison. En-tête public, pied de page et navigation admin utilisent ce logo.
+  Le nom accessible du lien d’accueil reste lié aux paramètres du site.
+- Ajout de `pnpm admin:bootstrap:staging` pour une saisie locale interactive
+  PowerShell : email, mot de passe temporaire masqué et confirmation.
+  Aucune saisie secrète dans le chat, les arguments ou les fichiers ; variables
+  de session effacées à la fin. Base Neon staging contrôlée avant écriture.
+  Compte existant conservé et changement personnel requis à la connexion.
+- Terminal interactif ouvert à la demande du propriétaire. Le dernier contrôle
+  en lecture seule constatait zéro administrateur actif ; ne pas déclarer le
+  compte créé avant la réussite du bootstrap. Aucun email ou mot de passe par
+  défaut ajouté. La création dépend de la saisie dans ce terminal.
+- Vérification logo : lint et types réussis ; build réussi après chargement
+  classique des variables (le lancement avec `node --env-file` échouait dans
+  les workers Next via NODE_OPTIONS). Tests axe existants : 10/10 réussis.
+  Images public/admin chargées, sans débordement à 360/768/1440 px. Captures
+  dans `.tools/verification/logo-*.png`. Hash du JPEG identique à l’original.
+  La garde du bootstrap refuse une base non staging avant toute connexion.
+  Premier essai de capture attendait aussi des images lazy hors écran ; attente
+  corrigée pour les seuls logos et nouvelle recette réussie.

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandLogo } from "./brand-logo";
 import { useState } from "react";
 import { LayoutDashboard, FileText, Clapperboard, Images, Inbox, FolderOpen, LogOut, Menu, Newspaper, Users, Settings, ShieldCheck, KeyRound } from "lucide-react";
 
@@ -68,7 +69,7 @@ export function AdminShell({
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       <aside className="hidden w-64 shrink-0 flex-col gap-6 border-r bg-card p-6 lg:flex" aria-label="Panneau latéral">
-        <p className="font-display text-lg font-bold">Naleta Story — Admin</p>
+        <Link href="/admin" aria-label="Naleta Story — administration"><BrandLogo className="w-48" decorative /><span className="mt-2 block text-sm font-medium">Administration</span></Link>
         {nav}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -87,7 +88,7 @@ export function AdminShell({
                 {nav}
               </SheetContent>
             </Sheet>
-            <p className="font-display font-bold lg:hidden">Naleta Story — Admin</p>
+            <Link href="/admin" className="lg:hidden" aria-label="Naleta Story — administration"><BrandLogo className="w-32" decorative /></Link>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

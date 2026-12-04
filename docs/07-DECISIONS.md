@@ -184,3 +184,11 @@ Pour toute décision modifiée : date, demande explicite ou hypothèse, alternat
   sur les trois détails. Le loading Histoires est limité à la liste par groupe
   de routes, pour conserver HTTP 404 sur les détails privés/absents. Compromis
   explicite : attendre les métadonnées avant le premier envoi HTML.
+
+## Logo et premier compte — 4 décembre 2026
+
+- Instruction explicite du propriétaire : utiliser le JPEG fourni comme logo.
+  Original conservé, cadrage de présentation CSS sans redessiner la marque.
+  Ce choix remplace le monogramme provisoire dans les points d’entrée du site.
+- Bootstrap staging interactif dans un terminal local, mot de passe masqué et
+  confirmé, sans stockage de l’email ni du secret dans la configuration versionnée.

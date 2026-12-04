@@ -18,6 +18,12 @@ const prisma = new PrismaClient({
 });
 
 async function main(): Promise<void> {
+  if (process.argv.includes("--staging")) {
+    const target = new URL(process.env["DATABASE_URL"] ?? "");
+    if (target.pathname !== "/naleta_staging" || decodeURIComponent(target.username) !== "naleta_staging" || !target.hostname.endsWith(".neon.tech") || target.searchParams.get("sslmode") !== "require") {
+      throw new Error("Base staging attendue. Vérifiez le fichier .env.staging.local.");
+    }
+  }
   const email = normalizeEmail(
     process.env["BOOTSTRAP_ADMIN_EMAIL"] ?? "",
   );

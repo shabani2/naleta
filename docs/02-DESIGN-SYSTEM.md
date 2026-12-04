@@ -42,3 +42,11 @@ Sidebar réservée à l'admin, collapsible desktop, Sheet mobile; header avec br
 
 ## Mouvement, performance et accessibilité
 Transitions 150–220 ms (opacity/transform), petites animations d'apparition uniquement si pertinentes; respecter `prefers-reduced-motion`. Pas d'animation retardant le premier rendu ni de scroll-jacking. Navigation clavier intégrale, skip link, focus restauré après modal, `aria-live` sur résultats/erreurs, labels persistants et * obligatoire accompagné d'une indication textuelle, hiérarchie H1/H2 correcte, liens descriptifs. Optimiser images (sizes, WebP/AVIF, priorité hero), lazy-load médias hors viewport, placeholders de ratio stable, imports dynamiques pour éditeur et embeds. Viser LCP <= 2,5 s, INP <= 200 ms, CLS <= 0,1 au p75 en production quand mesures disponibles; ne pas prétendre les avoir atteints sans données. Tester 360/390/768/1024/1440 px, clavier et zoom 200 %, capture desktop/mobile et audit axe sur parcours principaux. Pas de débordement horizontal à 360 px. Les états skeleton, vide, erreur, succès, désactivé et loading sont obligatoires.
+
+## Logo fourni — 4 décembre 2026
+
+Le propriétaire a fourni le JPEG `social media naleta.jpg` et demandé son
+usage. Il remplace le logo provisoire dans l’en-tête, le pied de page et
+l’administration. Le fichier original est conservé dans `public/brand/` ; le
+composant `BrandLogo` masque les marges au rendu et conserve le lettrage blanc,
+le pictogramme bleu/orange et le fond. Aucun nouveau logo n’a été redessiné.
