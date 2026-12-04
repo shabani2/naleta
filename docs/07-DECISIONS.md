@@ -2,6 +2,15 @@
 
 ## Décisions staging — 4 décembre 2026
 
+- Complément d’activation : secrets R2 non exportables sur Vercel ; contrôle
+  de portée par API dans le runner, validation source locale avant migration,
+  build du candidat sur Vercel. La santé vérifie SQL et R2 sans détails sensibles.
+- Initialisation technique statique du projet Vercel pour satisfaire son premier
+  déploiement Production obligatoire ; sans données, secrets ni alias. La cible
+  des déploiements applicatifs demeure Preview, production métier sur futur VPS.
+- Bascule de domaine par API avec le jeton limité au projet, après contrôle
+  du SHA, de la branche et de l’état du candidat ; smoke après bascule également.
+
 - Demande explicite propriétaire : Vercel + Neon pour le staging, R2 pour les
   fichiers, production ultérieure sur VPS. Noms `naleta-staging`, création des
   composants absents autorisée. Le monolithe Next.js reste inchangé dans son

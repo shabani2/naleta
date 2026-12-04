@@ -5,6 +5,12 @@ documents sur R2, future production sur un VPS. L’application reste un
 monolithe Next.js : Server Components, Server Actions, Route Handlers ciblés
 et Prisma. Prisma accède à PostgreSQL ; le serveur Next.js exécute le métier.
 
+**État au 4 décembre 2026 : actif**, sur https://naleta-staging.vercel.app.
+La [pipeline complète](https://github.com/shabani2/naleta/actions/runs/47349962714)
+est réussie : 82 unitaires, 30 intégration, 3 S3 et 60 scénarios navigateur.
+Le domaine stable passe les contrôles SQL/R2 et HTTP. Deployment Protection
+est activé ; connectez-vous à Vercel avec le compte autorisé pour accéder au site.
+
 ## Ressources isolées
 
 | Composant | Ressource |
@@ -30,6 +36,7 @@ GitHub Environment **staging**, limité à la branche `staging` :
 La variable de dépôt `STAGING_DEPLOY_ENABLED` reste `false` pendant la
 configuration initiale. La passer à `true` seulement lorsque tous les secrets
 sont installés. Les contrôles qualité fonctionnent même pendant cette préparation.
+Elle est actuellement `true` pour ce projet, après configuration et recette.
 
 | Type | Nom | Usage |
 |---|---|---|
@@ -133,6 +140,20 @@ puis suivre le workflow **Staging**. Ne pas lancer les fixtures de test ou le
 seed de démonstration dans Neon. Créer le premier administrateur par le script
 de bootstrap existant, avec un secret temporaire transmis hors du dépôt.
 Ce compte n’est pas créé automatiquement par la pipeline.
+
+Le fichier local ignoré `.env.staging.local` contient la connexion SQL dédiée
+et permet un bootstrap ponctuel, sans modifier `.env` de développement.
+Choisir `BOOTSTRAP_ADMIN_EMAIL` et un mot de passe aléatoire temporaire de
+14 caractères minimum dans un environnement local privé, puis exécuter :
+
+```powershell
+node --env-file=.env.staging.local node_modules/tsx/dist/cli.mjs scripts/admin-bootstrap.ts
+```
+
+Effacer ensuite les variables de bootstrap de la session. Ne pas les enregistrer
+dans GitHub ou Vercel pour les déploiements suivants. Un compte existant n’est
+jamais écrasé par ce script. Aucun compte interne initial n’a été créé pendant
+la mise en place du staging.
 
 Après le premier déploiement : connecter l’admin, remplacer le mot de passe,
 téléverser une image, publier puis retirer un contenu et vérifier sa disparition

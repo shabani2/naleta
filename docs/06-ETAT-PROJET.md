@@ -1,5 +1,42 @@
 # État du projet — journal de continuité
 
+## Activation du staging — 4 décembre 2026
+
+- Staging actif : **https://naleta-staging.vercel.app**. Projet Vercel
+  `naleta-staging`, candidat applicatif Preview. La production métier reste
+  le futur VPS ; aucun VPS n’a été déployé.
+- Pipeline complète réussie :
+  https://github.com/shabani2/naleta/actions/runs/47349962714
+  (source `a547426d455b527214c784084736b38d9d36ace1`).
+  Lint, types, 82 unitaires, 22 + 8 intégration, 3 tests S3, build,
+  50 scénarios navigateur locaux et 10 scénarios S3 réussis sur Linux.
+- Migrations Neon à jour et permissions du rôle poolé confirmées par le job.
+  Le candidat puis le domaine stable passent santé SQL/R2 200, recherche 200,
+  détail absent 404, admin anonyme 307 et robots 200 avec `Disallow: /`.
+  Les réponses portent `noindex`. Accueil réel consulté, sitemap sans URL.
+- Les deux clés R2 fournies par le propriétaire ont été limitées à Preview,
+  branche `staging` ; elles étaient initialement ciblées Production dans Vercel.
+  Elles restent non exportables et ne sont pas copiées dans GitHub. Le runner
+  vérifie leur présence/portée par métadonnées ; Vercel construit le candidat
+  avec les valeurs secrètes. La santé distante vérifie réellement le bucket.
+- `STAGING_DEPLOY_ENABLED=true`. Secret CI Vercel installé par le propriétaire,
+  secrets owner SQL et bypass dans GitHub Environment staging. Deployment
+  Protection conservé ; l’accès humain peut demander une connexion Vercel.
+  R2 public désactivé, CORS limité à l’origine stable et quarantaine 24 h.
+- Particularité Vercel : premier déploiement obligatoirement étiqueté Production.
+  Initialisation ponctuelle avec page statique technique sans données/secrets,
+  `--prod --skip-domain`, sans alias. Tous les candidats applicatifs sont Preview.
+- La CLI d’alias refusait le jeton limité au projet (`User not found`).
+  `staging-alias.ts` utilise désormais l’API ciblée et vérifie projet, SHA,
+  branche, état READY et cible avant la bascule. Le domaine stable est contrôlé
+  après attribution. Dernier run : qualité et déploiement tous deux réussis.
+- Aucun compte administrateur par défaut ni seed démo créé sur Neon. Le premier
+  compte interne reste à initialiser avec les coordonnées choisies par le
+  propriétaire, selon `13-STAGING.md`. Validation métier propriétaire inchangée.
+- Sources et documentation sur la branche distante `staging`. Développement
+  Docker conservé sur 3001/5433 ; services app et DB healthy. Aucun autre projet
+  ni volume n’a été arrêté ou réutilisé.
+
 ## Session du 4 décembre 2026 — staging demandé par le propriétaire
 
 - Architecture explicitement retenue : Next.js/Prisma sur Vercel, PostgreSQL
