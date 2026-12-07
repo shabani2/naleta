@@ -87,7 +87,9 @@ async function resolveMessage(contributionId: string, kind: string, recipientUse
   });
   if (!row?.submitterEmail) return null; // dossier effacé après mise en file
   const reference = row.publicReference;
-  if (kind === "new-for-admin" && env.MAIL_ADMIN_TO) return { kind, reference, id: row.id, email: env.MAIL_ADMIN_TO };
+  if (kind === "new-for-admin" && env.MAIL_ADMIN_TO) {
+    return { kind, reference, id: row.id, email: env.MAIL_ADMIN_TO, submitterEmail: row.submitterEmail };
+  }
   if (kind === "assigned" && row.status !== "ARCHIVED" && row.assignedTo && row.assignedTo.id === recipientUserId && row.assignedTo.isActive) {
     return { kind, reference, id: row.id, email: row.assignedTo.email };
   }
