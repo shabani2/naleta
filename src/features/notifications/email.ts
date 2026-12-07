@@ -13,7 +13,8 @@ type ContributorEvent = "received" | "needs-info" | "accepted" | "rejected";
 export type ContributionMail =
   | { kind: ContributorEvent; reference: string; email: string }
   | { kind: "editorial-reply"; reference: string; email: string; body: string }
-  | { kind: "new-for-admin" | "assigned"; reference: string; id: string; email: string };
+  | { kind: "new-for-admin"; reference: string; id: string; email: string; submitterEmail: string }
+  | { kind: "assigned"; reference: string; id: string; email: string };
 
 const contributorCopy = {
   received: ["Proposition reçue", "Merci pour votre contribution. L’équipe éditoriale de Naleta Story a bien reçu votre proposition."],
@@ -31,7 +32,10 @@ export function contributionMessage(env: MailSettings, event: ContributionMail) 
   if ("id" in event) {
     subject = event.kind === "assigned" ? "Une contribution vous a été attribuée" : "Nouvelle proposition à examiner";
     adminUrl = new URL(`/admin/contributions/${encodeURIComponent(event.id)}`, env.APP_URL).toString();
-    body = `${subject}. Consultez le dossier dans l’espace éditorial :`;
+    const showContact = event.kind === "new-for-admin"
+      && ((route.mode === "production" && route.to === env.MAIL_ADMIN_TO) || route.mode === "preview-internal");
+    const contact = showContact ? `\n\nAdresse déclarée du contributeur (non vérifiée) : ${event.submitterEmail}\n\n` : " ";
+    body = `${subject}.${contact}Consultez le dossier dans l’espace éditorial :`;
   } else if (event.kind === "editorial-reply") {
     subject = "Réponse à votre proposition";
     body = event.body;
