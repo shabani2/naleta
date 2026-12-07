@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import type { PublicArticleListItem } from "@/features/articles/service";
+import type { ArticleCardItem } from "@/features/articles/service";
 
 export function formatDate(value: Date): string {
   return new Intl.DateTimeFormat("fr-FR", {
@@ -12,7 +12,7 @@ export function formatDate(value: Date): string {
   }).format(value);
 }
 
-export function ArticleMeta({ article }: { article: PublicArticleListItem }): React.JSX.Element {
+export function ArticleMeta({ article }: { article: ArticleCardItem }): React.JSX.Element {
   const date = article.publishedAt ?? article.createdAt;
   return (
     <p className="text-sm text-muted-foreground">
@@ -23,7 +23,7 @@ export function ArticleMeta({ article }: { article: PublicArticleListItem }): Re
 }
 
 /** Carte éditoriale : lien unique, catégorie, titre, résumé, auteur et date. */
-export function ArticleCard({ article }: { article: PublicArticleListItem }): React.JSX.Element {
+export function ArticleCard({ article }: { article: ArticleCardItem }): React.JSX.Element {
   return (
     <Card className="overflow-hidden transition-shadow hover:shadow-md">
       <Link
@@ -58,7 +58,7 @@ export function ArticleCard({ article }: { article: PublicArticleListItem }): Re
 }
 
 /** Grande une éditoriale avec photo dominante. */
-export function FeaturedArticle({ article }: { article: PublicArticleListItem }): React.JSX.Element {
+export function FeaturedArticle({ article }: { article: ArticleCardItem }): React.JSX.Element {
   return (
     <Link
       href={`/histoires/${article.slug}`}

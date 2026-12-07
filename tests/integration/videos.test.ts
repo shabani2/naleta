@@ -206,7 +206,7 @@ describeDb("workflow vidéos + bibliothèque (PostgreSQL de test)", () => {
     await expect(getPublicVideoBySlug(published.data.slug)).resolves.toBeNull();
     expect(await listPublishedArticlesForVideo(id)).toEqual([]);
     if (!archived.ok) return;
-    const deleted = await deleteVideo(admin, id);
+    const deleted = await deleteVideo(admin, id, await currentVersion(id));
     expect(deleted.ok).toBe(false);
   });
 

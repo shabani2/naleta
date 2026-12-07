@@ -102,6 +102,7 @@ export async function createCategory(
 }
 
 const updateCategorySchema = categorySchema.partial().extend({
+  description: z.string().trim().max(500).nullable().optional().transform((value) => value === "" ? null : value),
   isActive: z.boolean().optional(),
 });
 
@@ -109,7 +110,7 @@ const updateCategorySchema = categorySchema.partial().extend({
 export async function updateCategory(
   user: SessionUser,
   id: string,
-  raw: Partial<CategoryInput> & { isActive?: boolean },
+  raw: Partial<Omit<CategoryInput, "description">> & { description?: string | null; isActive?: boolean },
 ): Promise<ServiceResult<CategoryDto>> {
   if (!isAdmin(user)) {
     return { ok: false, error: fail("forbidden", "Gestion des catégories réservée à l'administrateur") };

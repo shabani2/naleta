@@ -149,13 +149,13 @@ export async function reopenVideoAction(id: string, expectedVersion: number): Pr
   return {};
 }
 
-export async function deleteVideoAction(id: string): Promise<ActionState> {
+export async function deleteVideoAction(id: string, expectedVersion: number): Promise<ActionState> {
   const user = await getSessionUser();
   if (!user) return { error: "Connexion requise." };
   const { getInternalVideoById } = await import("@/features/videos/service");
   const current = await getInternalVideoById(user, id);
   const slug = current.ok ? current.data.slug : undefined;
-  const result = await deleteVideo(user, id);
+  const result = await deleteVideo(user, id, expectedVersion);
   if (!result.ok) return toState(result);
   revalidateVideoPaths(slug);
   redirect("/admin/videos");

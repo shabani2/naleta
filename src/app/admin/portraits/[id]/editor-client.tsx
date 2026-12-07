@@ -359,7 +359,9 @@ export function PortraitEditor({
                   <AlertDialogCancel>Annuler</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => {
-                      void deletePortraitAction(portrait.id).catch(() => toast.error("Suppression impossible"));
+                      void deletePortraitAction(portrait.id, version).then((result) => {
+                        if (result.error) toast.error(result.error);
+                      }).catch(() => toast.error("Suppression impossible"));
                     }}
                   >
                     Supprimer

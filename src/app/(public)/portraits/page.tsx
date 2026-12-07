@@ -1,3 +1,5 @@
+import { MAX_PUBLIC_PAGE, parsePublicPage, publicPageLinks } from "@/lib/public-pagination";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -54,19 +56,17 @@ export default async function PortraitsPage({
   const province = params.province && PROVINCES.includes(params.province as (typeof PROVINCES)[number])
     ? params.province
     : undefined;
-  const rawPage = Number(params.page ?? "1");
-  const page = Math.max(1, Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1);
-  let result = await listPublicPortraits({
+  const page = parsePublicPage(params.page);
+  if (params.page !== undefined && params.page !== String(page)) redirect(pageHref(page, active?.slug, province));
+  const { items, total, totalPages: actualPages } = await listPublicPortraits({
     page,
     pageSize: 12,
     categorySlug: active?.slug,
     province,
   });
-  const safePage = Math.min(page, result.totalPages);
-  if (safePage !== page) {
-    result = await listPublicPortraits({ page: safePage, pageSize: 12, categorySlug: active?.slug, province });
-  }
-  const { items, total, totalPages } = result;
+  const totalPages = Math.min(actualPages, MAX_PUBLIC_PAGE);
+  const safePage = Math.min(page, totalPages);
+  if (safePage !== page) redirect(pageHref(safePage, active?.slug, province));
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-6">
@@ -130,8 +130,7 @@ export default async function PortraitsPage({
                     <PaginationPrevious href={pageHref(safePage - 1, active?.slug, province)} />
                   </PaginationItem>
                 )}
-                {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - safePage) <= 1)
+                {publicPageLinks(safePage, totalPages)
                   .map((p, index, arr) => (
                     <PaginationItem key={p}>
                       {index > 0 && arr[index - 1] !== p - 1 ? (

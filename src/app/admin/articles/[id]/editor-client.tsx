@@ -324,7 +324,9 @@ export function ArticleEditor({
                   <AlertDialogCancel>Annuler</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => {
-                      void deleteArticleAction(article.id).catch(() => toast.error("Suppression impossible"));
+                      void deleteArticleAction(article.id, version).then((result) => {
+                        if (result.error) toast.error(result.error);
+                      }).catch(() => toast.error("Suppression impossible"));
                     }}
                   >
                     Supprimer

@@ -36,7 +36,7 @@ export async function updateCategoryAction(_state: ActionState, formData: FormDa
   const result = await updateCategory(user, id, {
     name: formString(formData, "name") || undefined,
     slug: formString(formData, "slug") || undefined,
-    description: formData.has("description") ? formString(formData, "description") || undefined : undefined,
+    description: formData.has("description") ? formString(formData, "description").trim() || null : undefined,
     isActive: activeValues.includes("on") ? true : activeValues.includes("off") ? false : undefined,
   });
   if (!result.ok) return { error: result.error.message };

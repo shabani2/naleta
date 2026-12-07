@@ -1,3 +1,5 @@
+import { MAX_PUBLIC_PAGE, parsePublicPage, publicPageLinks } from "@/lib/public-pagination";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -47,15 +49,17 @@ export default async function HistoiresPage({
   const params = await searchParams;
   const categories = await listActiveCategories().catch(() => []);
   const active = categories.find((c) => c.slug === params.categorie);
-  const rawPage = Number(params.page ?? "1");
-  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const page = parsePublicPage(params.page);
   const requestedCategory = params.categorie && !active ? params.categorie : active?.slug;
-  const { items, total, totalPages } = await listPublic({
+  if (params.page !== undefined && params.page !== String(page)) redirect(pageHref(page, requestedCategory));
+  const { items, total, totalPages: actualPages } = await listPublic({
     page,
     pageSize: 12,
     categorySlug: active?.slug,
   });
+  const totalPages = Math.min(actualPages, MAX_PUBLIC_PAGE);
   const safePage = Math.min(page, totalPages);
+  if (safePage !== page) redirect(pageHref(safePage, requestedCategory));
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-6">
@@ -108,8 +112,7 @@ export default async function HistoiresPage({
                     <PaginationPrevious href={pageHref(safePage - 1, requestedCategory)} />
                   </PaginationItem>
                 )}
-                {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - safePage) <= 1)
+                {publicPageLinks(safePage, totalPages)
                   .map((p, index, arr) => (
                     <PaginationItem key={p}>
                       {index > 0 && arr[index - 1] !== p - 1 ? (

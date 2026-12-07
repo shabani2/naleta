@@ -9,10 +9,14 @@ import { getPublicBySlug } from "@/features/articles/service";
 import { slugify } from "@/lib/slug";
 import { hashKey } from "@/features/media/validation";
 
+import { deliverContributionMail } from "@/features/notifications/outbox";
 import { getEnv, resetEnvCache } from "@/lib/env";
 
-const { scheduleContributionMail } = vi.hoisted(() => ({ scheduleContributionMail: vi.fn() }));
+const { scheduleContributionMail, sendContributionMail } = vi.hoisted(() => ({ scheduleContributionMail: vi.fn(), sendContributionMail: vi.fn() }));
 vi.mock("@/features/notifications/schedule", () => ({ scheduleContributionMail }));
+vi.mock("@/features/notifications/email", async (original) => ({
+  ...await original<typeof import("@/features/notifications/email")>(), sendContributionMail,
+}));
 
 const describeDb = process.env["TEST_DATABASE_URL"] ? describe : describe.skip;
 describeDb("contributions : PostgreSQL isolé", () => {
@@ -180,6 +184,21 @@ describeDb("contributions : PostgreSQL isolé", () => {
       expect(scheduleContributionMail.mock.calls.map(([event]) => event.kind))
         .toEqual(["received", "new-for-admin", "new-for-admin", "assigned", "needs-info", "rejected"]);
       expect(JSON.stringify(scheduleContributionMail.mock.calls)).not.toContain("Motif privé");
+      const tickets = await db.contributionMailOutbox.findMany({ where: { contributionId: row.id } });
+      expect(tickets.map(({ kind }) => kind).sort()).toEqual(["assigned", "needs-info", "new-for-admin", "received", "rejected"]);
+      const receipt = tickets.find(({ kind }) => kind === "received");
+      if (!receipt) throw new Error("Accusé absent de la file");
+      sendContributionMail.mockReset();
+      sendContributionMail.mockRejectedValueOnce({ code: "ETIMEDOUT" });
+      await deliverContributionMail(receipt.id);
+      expect(await db.contributionMailOutbox.findUnique({ where: { id: receipt.id } })).toMatchObject({ attempts: 1, finishedAt: null });
+      const corrected = "corrected@example.org";
+      expect((await rectifyContributionContact(admin, row.id, { submitterName: "Nom rectifié", submitterEmail: corrected, expectedVersion: 6 })).ok).toBe(true);
+      await db.contributionMailOutbox.update({ where: { id: receipt.id }, data: { availableAt: new Date(0) } });
+      await Promise.all([deliverContributionMail(receipt.id), deliverContributionMail(receipt.id)]);
+      expect(sendContributionMail).toHaveBeenCalledTimes(2);
+      expect(sendContributionMail.mock.calls[1]?.[1]).toMatchObject({ email: corrected });
+      expect(await db.contributionMailOutbox.findUnique({ where: { id: receipt.id } })).toMatchObject({ attempts: 2, outcome: "sent" });
     } finally {
       await db.loginAttempt.deleteMany({ where: { key: receiptKey } });
       vi.unstubAllEnvs();

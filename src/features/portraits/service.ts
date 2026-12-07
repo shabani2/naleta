@@ -474,40 +474,41 @@ export async function reopenPortraitToDraft(
 export async function deletePortrait(
   user: SessionUser,
   id: string,
+  expectedVersion: number,
 ): Promise<ServiceResult<{ id: string }>> {
-  const no = denied(user, "article.delete");
-  if (no) return no;
-  try {
-    return await db.$transaction(async (tx): Promise<ServiceResult<{ id: string }>> => {
-      // Sérialiser la suppression avec les transitions et modifications de liaisons.
-      await tx.$queryRaw`SELECT id FROM "Portrait" WHERE id = ${id} FOR UPDATE`;
-      const current = await tx.portrait.findUnique({
-        where: { id },
-        include: { _count: { select: { articles: true, videos: true } }, conversion: { select: { id: true } } },
-      });
-      if (!current) return { ok: false, error: fail("not_found", "Portrait introuvable") };
-      if (current.firstPublishedAt) {
-        return { ok: false, error: fail("conflict", "Portrait déjà publié. Conservez-le dans les brouillons ou les archives.") };
-      }
-      if (current.status !== "DRAFT") {
-        return { ok: false, error: fail("conflict", "Suppression impossible dans cet état. Repassez le portrait en brouillon.") };
-      }
-      if (current._count.articles || current._count.videos || current.conversion) {
-        return { ok: false, error: fail("conflict", "Portrait lié à un contenu. Retirez ses liaisons avant de le supprimer.") };
-      }
-      await tx.portrait.delete({ where: { id } });
-      await audit(tx, {
-        action: "article.deleted",
-        entityType: "Portrait",
-        entityId: id,
-        actorId: user.id,
-        metadata: { slug: current.slug },
-      });
-      return { ok: true, data: { id } };
-    });
-  } catch {
-    return { ok: false, error: fail("conflict", "Suppression impossible : portrait référencé") };
+  const permissionError = denied(user, "article.delete");
+  if (permissionError) return permissionError;
+  if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+    return { ok: false, error: fail("validation", "Version invalide. Rechargez la fiche.") };
   }
+  return db.$transaction(async (tx): Promise<ServiceResult<{ id: string }>> => {
+    // Verrouiller avant la lecture : les transitions et références concurrentes
+    // ne doivent pas invalider l'état vérifié avant la suppression.
+    await tx.$queryRaw`SELECT id FROM "Portrait" WHERE id = ${id} FOR UPDATE`;
+    const current = await tx.portrait.findUnique({
+      where: { id },
+      include: { _count: { select: { articles: true, videos: true } }, conversion: { select: { id: true } } },
+    });
+    if (!current) return { ok: false, error: fail("not_found", "Portrait introuvable") };
+    if (current.version !== expectedVersion) {
+      return { ok: false, error: fail("conflict", "Contenu modifié ailleurs. Rechargez la fiche.") };
+    }
+    if (current.status !== "DRAFT" || current.firstPublishedAt) {
+      return { ok: false, error: fail("conflict", "Suppression réservée aux brouillons jamais publiés.") };
+    }
+    if (current.conversion || Object.values(current._count).some((count) => count > 0)) {
+      return { ok: false, error: fail("conflict", "Brouillon lié à un contenu. Retirez d’abord ses liaisons.") };
+    }
+    await tx.portrait.delete({ where: { id } });
+    await audit(tx, {
+      action: "article.deleted",
+      entityType: "Portrait",
+      entityId: id,
+      actorId: user.id,
+      metadata: { slug: current.slug },
+    });
+    return { ok: true, data: { id } };
+  });
 }
 
 /**
@@ -684,3 +685,19 @@ export async function listAdminPortraits(
 }
 
 export { parseAchievements };
+
+const homePortraitSelect = {
+  id: true, slug: true, fullName: true, profession: true, locationLabel: true, province: true, coverMediaId: true,
+  category: { select: { name: true } },
+  coverMedia: { select: { altText: true } },
+} as const;
+export type PortraitCardItem = Prisma.PortraitGetPayload<{ select: typeof homePortraitSelect }>;
+
+export async function listHomePortraits(featuredOnly = false): Promise<PortraitCardItem[]> {
+  return db.portrait.findMany({
+    where: { ...publishedFilter(new Date()), ...(featuredOnly ? { featured: true } : {}) },
+    select: homePortraitSelect,
+    orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+    take: 3,
+  });
+}

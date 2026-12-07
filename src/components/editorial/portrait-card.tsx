@@ -2,10 +2,10 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import type { PublicPortraitItem } from "@/features/portraits/service";
+import type { PortraitCardItem } from "@/features/portraits/service";
 
 /** Carte portrait : photo verticale 4:5, nom, métier, localisation. */
-export function PortraitCard({ portrait }: { portrait: PublicPortraitItem }): React.JSX.Element {
+export function PortraitCard({ portrait }: { portrait: PortraitCardItem }): React.JSX.Element {
   return (
     <Card className="overflow-hidden transition-shadow hover:shadow-md">
       <Link
