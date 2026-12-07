@@ -14,6 +14,14 @@ const envSchema = z.object({
   SITE_NAME: z.string().min(1).default("Naleta Story"),
   SITE_TAGLINE: z.string().min(1).default("Raconter la RDC telle qu'elle est vraiment"),
   PUBLIC_CONTACT_EMAIL: z.string().email().optional().or(z.literal("")),
+  MAIL_ENABLED: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  MAIL_SMTP_HOST: z.string().min(1).default("smtp.hostinger.com"),
+  MAIL_SMTP_PORT: z.coerce.number().pipe(z.union([z.literal(465), z.literal(587)])).default(465),
+  MAIL_SMTP_USER: z.union([z.email(), z.literal("")]).optional(),
+  MAIL_SMTP_PASSWORD: z.string().optional(),
+  MAIL_REPLY_TO: z.union([z.email(), z.literal("")]).optional(),
+  MAIL_ADMIN_TO: z.union([z.email(), z.literal("")]).optional(),
+  MAIL_TEST_RECIPIENT: z.union([z.email(), z.literal("")]).optional(),
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   S3_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().default("auto"),
@@ -43,6 +51,15 @@ export function getEnv(): AppEnv {
   }
   if (parsed.data.STORAGE_DRIVER === "s3" && (!parsed.data.S3_ENDPOINT || !parsed.data.S3_BUCKET || !parsed.data.S3_ACCESS_KEY_ID || !parsed.data.S3_SECRET_ACCESS_KEY)) throw new Error("Configuration S3 incomplète.");
   if (parsed.data.APP_ENV === "staging" && (parsed.data.STORAGE_DRIVER !== "s3" || !parsed.data.S3_BUCKET?.endsWith("-staging") || parsed.data.S3_PREFIX !== "staging/")) throw new Error("Le staging exige un bucket distinct terminé par -staging et le préfixe staging/.");
+  if (parsed.data.MAIL_ENABLED) {
+    const mail = parsed.data;
+    if (!mail.MAIL_SMTP_USER || !mail.MAIL_SMTP_PASSWORD || !mail.MAIL_REPLY_TO || !mail.MAIL_ADMIN_TO) {
+      throw new Error("Configuration SMTP incomplète.");
+    }
+    if (mail.APP_ENV !== "production" && !mail.MAIL_TEST_RECIPIENT) {
+      throw new Error("MAIL_TEST_RECIPIENT requis hors production.");
+    }
+  }
   if (parsed.data.NODE_ENV === "production") {
     for (const [key, value] of Object.entries(parsed.data)) {
       if (typeof value === "string" && value.includes("CHANGE_ME")) {

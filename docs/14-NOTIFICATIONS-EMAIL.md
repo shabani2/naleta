@@ -1,0 +1,61 @@
+# Notifications transactionnelles de Naleta Story
+
+La fonctionnalité est désactivée par défaut. Il n'y a ni newsletter, ni envoi
+aux simples visiteurs, ni reprise des anciennes contributions. Les e-mails
+concernent uniquement les nouvelles actions réussies.
+
+| Action | Destinataire |
+| --- | --- |
+| Dépôt d'une histoire | Contributeur (accusé et référence) et boîte de l'équipe |
+| Nouvelle attribution | Rédacteur ou administrateur actif attribué |
+| Demande de précisions, acceptation ou refus | Contributeur |
+| Note interne, archivage ou conversion en brouillon | Aucun |
+
+Les messages ne contiennent pas le récit, les notes ni les motifs internes.
+Le lien du dossier n'est envoyé qu'à l'équipe et reste derrière la connexion.
+Les réponses du contributeur vont à la boîte éditoriale. L'accusé est limité à
+un par heure et par adresse ; ce plafond ne bloque pas les soumissions.
+Un visiteur n'a pas besoin de compte et son adresse n'est pas vérifiée par le
+formulaire ; le message de confirmation ne contient donc que des éléments neutres.
+La réception du formulaire ou une décision reste validée si SMTP échoue.
+Pendant cette première version, une panne SMTP est journalisée sans adresse
+ni contenu et il n'y a pas de relance automatique.
+
+## Mise en service
+
+1. Vérifier que `naleta.org` dispose d'un service de messagerie. L'achat du
+   domaine ne confirme pas l'existence d'une boîte. Si c'est **Hostinger
+   Email**, réserver une boîte d'envoi dédiée, par exemple
+   `notifications@naleta.org`, et utiliser une boîte éditoriale surveillée
+   pour les réponses et les alertes. Si la messagerie dépend d'un autre
+   fournisseur, utiliser ses paramètres plutôt que ceux du registrar.
+2. Vérifier dans le tableau de bord du fournisseur les MX si la boîte doit
+   recevoir des réponses, l'autorisation d'envoi SPF, la signature DKIM et
+   la politique DMARC. Appliquer les valeurs du fournisseur à la zone DNS
+   autoritative, sans écraser les enregistrements existants ni publier un
+   second SPF. Vérifier la signature et l'alignement à la réception avant une
+   politique DMARC plus stricte.
+3. En **Vercel Preview, branche staging uniquement**, ajouter les variables
+   du modèle `.env.staging.example`. Utiliser une boîte d'envoi de test et
+   une adresse de recette contrôlée dans `MAIL_TEST_RECIPIENT` : tous les
+   messages, y compris ceux destinés à l'équipe, y sont redirigés et le sujet
+   porte le préfixe `[TEST]`. Enregistrer le mot de passe SMTP uniquement
+   comme secret. Ne pas partager de mot de passe en chat, ni le committer.
+4. Hostinger Email : `MAIL_SMTP_HOST=smtp.hostinger.com`,
+   `MAIL_SMTP_PORT=465` (TLS dès la connexion), ou `587` (STARTTLS
+   obligatoire) ; `MAIL_SMTP_USER` contient l'adresse complète de la boîte
+   d'envoi et `MAIL_SMTP_PASSWORD` son secret. `MAIL_REPLY_TO` reçoit les
+   réponses et `MAIL_ADMIN_TO` les alertes du formulaire. Passer
+   `MAIL_ENABLED=true` uniquement avec ces valeurs complètes.
+5. Redéployer puis tester avec une histoire fictive : vérifier le dépôt,
+   l'accusé, l'alerte équipe, l'attribution puis une décision dans la seule
+   boîte de recette, ainsi que l'absence de doublon en cas de réémission.
+   Examiner le dossier indésirables et les résultats SPF/DKIM/DMARC dans les
+   en-têtes. Ne pas utiliser des adresses de visiteurs pour la recette.
+6. Configurer séparément le VPS de production (`APP_ENV=production`,
+   `APP_URL=https://naleta.org`), avec son propre secret. Ne pas copier
+   `MAIL_TEST_RECIPIENT` ni les identifiants staging vers la production.
+   Pour désactiver les envois : `MAIL_ENABLED=false`, puis redéployer.
+
+Sources : [paramètres SMTP Hostinger](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/),
+[SMTP sur Vercel](https://vercel.com/kb/guide/serverless-functions-and-smtp).
