@@ -12,6 +12,11 @@ La fonctionnalité est désactivée par défaut. Il n'y a ni newsletter, ni envo
 
 Les messages ne reprennent automatiquement ni le récit, ni les notes, ni les motifs internes.
 Le lien du dossier n'est envoyé qu'à l'équipe et reste derrière la connexion.
+L’alerte d’un nouveau dépôt affiche l’adresse déclarée (non vérifiée) uniquement
+dans le corps du message à la boîte éditoriale configurée : `MAIL_ADMIN_TO`
+en production ou `MAIL_INTERNAL_RECIPIENT_OVERRIDE` sur staging. L’adresse
+n’apparaît ni dans l’objet, ni dans un en-tête, ni dans l’alerte redirigée vers
+la boîte de secours. Le bouton ouvre le dossier pour une réponse éditoriale.
 Les réponses du contributeur vont à la boîte éditoriale. L'accusé est limité à
 un par heure et par adresse ; ce plafond ne bloque pas les soumissions.
 Un visiteur n'a pas besoin de compte et son adresse n'est pas vérifiée par le
