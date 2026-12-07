@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import type { ActionState } from "@/features/articles/actions";
+import { CONTACT_FIELD_KEYS } from "./contact";
 import { getSessionUser } from "@/lib/session";
 import {
   archivePortrait,
@@ -15,6 +16,7 @@ import {
   setPortraitArticles,
   submitPortraitForReview,
   updatePortrait,
+  updatePortraitContact,
 } from "@/features/portraits/service";
 
 function toState(result: { ok: true } | { ok: false; error: { message: string } }): ActionState {
@@ -184,4 +186,24 @@ export async function setPortraitArticlesAction(
   if (!result.ok) return toState(result);
   revalidatePortraitPaths();
   return {};
+}
+
+export async function updatePortraitContactAction(
+  _state: { error?: string; saved?: boolean } | null, formData: FormData,
+): Promise<{ error?: string; saved?: boolean }> {
+  const user = await getSessionUser();
+  if (!user) return { error: "Connexion requise." };
+  const fields = Object.fromEntries(CONTACT_FIELD_KEYS.flatMap((key) => {
+    const value = formString(formData, key).trim();
+    return value ? [[key, value]] : [];
+  }));
+  const result = await updatePortraitContact(user, formString(formData, "id"), {
+    fields,
+    confirmedPublic: formData.get("confirmedPublic") === "on",
+    expectedVersion: Number(formString(formData, "expectedVersion")),
+  });
+  if (!result.ok) return toState(result);
+  revalidatePath(`/admin/portraits/${formString(formData, "id")}`);
+  revalidatePath(`/portraits/${result.data.slug}`);
+  return { saved: true };
 }

@@ -19,6 +19,11 @@ import type { TipTapDoc } from "@/features/articles/tiptap";
 import { slugSchema } from "@/features/articles/schemas";
 import { syncInlineMedia } from "@/features/media/service";
 
+import {
+  portraitContactSnapshot, portraitContactUpdateSchema, publicPortraitContact,
+  type PortraitContactFields,
+} from "./contact";
+
 export const PORTRAIT_PUBLIC_PAGE_SIZE = 12;
 export const PORTRAIT_MAX_PAGE_SIZE = 50;
 
@@ -30,6 +35,7 @@ const portraitInclude = {
 
 export type PublicPortraitItem = Prisma.PortraitGetPayload<{
   include: typeof portraitInclude;
+  omit: { publicContact: true };
 }>;
 
 export interface PublicPortraitList {
@@ -589,12 +595,57 @@ export async function listLinkedArticles(
   return { ok: true, data: links.map((l) => l.article) };
 }
 
+/** Gestion séparée : un administrateur peut retirer des coordonnées sans dépublier le portrait. */
+export async function updatePortraitContact(
+  user: SessionUser,
+  id: string,
+  raw: unknown,
+): Promise<ServiceResult<{ slug: string }>> {
+  const no = denied(user, "article.publish");
+  if (no) return no;
+  const parsed = portraitContactUpdateSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { ok: false, error: fail("validation", parsed.error.issues[0]?.message ?? "Coordonnées invalides") };
+  }
+  const { fields, confirmedPublic, expectedVersion } = parsed.data;
+  const now = new Date();
+  const publicContact = portraitContactSnapshot(fields, confirmedPublic, now);
+  try {
+    return await db.$transaction(async (tx) => {
+      const changed = await tx.portrait.updateMany({
+        where: { id, version: expectedVersion },
+        data: { publicContact, version: { increment: 1 } },
+      });
+      if (changed.count !== 1) throw new VersionConflictError();
+      const portrait = await tx.portrait.findUniqueOrThrow({ where: { id }, select: { slug: true } });
+      await audit(tx, {
+        action: "article.updated",
+        entityType: "Portrait",
+        entityId: id,
+        actorId: user.id,
+        metadata: { purpose: "portrait-public-channels", authorizedPublic: "consent" in publicContact, fieldCount: Object.values(fields).filter(Boolean).length },
+      });
+      return { ok: true, data: portrait };
+    });
+  } catch (error) {
+    if (error instanceof VersionConflictError) {
+      return { ok: false, error: fail("conflict", "Portrait modifié entre-temps : rechargez avant d’enregistrer les coordonnées") };
+    }
+    throw error;
+  }
+}
+
 /** Lecture publique : portrait publié uniquement. */
-export async function getPublicPortraitBySlug(slug: string): Promise<PublicPortraitItem | null> {
-  return db.portrait.findFirst({
+export async function getPublicPortraitBySlug(
+  slug: string,
+): Promise<(PublicPortraitItem & { contact: PortraitContactFields | null }) | null> {
+  const portrait = await db.portrait.findFirst({
     where: { slug, ...publishedFilter(new Date()) },
     include: portraitInclude,
   });
+  if (!portrait) return null;
+  const { publicContact, ...visible } = portrait;
+  return { ...visible, contact: publicPortraitContact(publicContact) };
 }
 
 /** Liste publique paginée (filtres catégorie et province sur valeurs renseignées). */
@@ -618,6 +669,7 @@ export async function listPublicPortraits(options: {
     db.portrait.findMany({
       where,
       include: portraitInclude,
+      omit: { publicContact: true },
       orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,

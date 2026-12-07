@@ -961,3 +961,7 @@ Les anciennes descriptions sont conservées pour la continuité.
 - Pagination des listes publiques cohérente, description de rubrique effaçable, sitemap parcouru par lots et accueil sans comptages inutiles.
 - Notifications persistées dans la transaction. Reprise disponible via le guide d’exploitation ; aucune planification externe installée. Les migrations 0010–0011 sont additives.
 - À traiter séparément après mesure en préproduction : variantes d’images, budget de recherche, procédure vérifiée de restauration et de retour d’alias, politique de scan des dépendances.
+
+## M2 — Coordonnées publiques facultatives
+- Ajout sollicité sur les portraits : liens vers les réseaux, site web, canal libre, téléphone, e-mail et adresse professionnelle. L’affichage public est limité à la fiche, avec icônes et accord de diffusion explicite. Aucun remplissage automatique des portraits existants.
+- Gestion séparée via « Coordonnées publiques » dans la fiche admin : possibilité de retirer l’affichage sans dépublier. Migration additive `0013_portrait_public_contact`. Contrôles unitaires, intégration PostgreSQL et navigateur ajoutés dans les suites existantes.

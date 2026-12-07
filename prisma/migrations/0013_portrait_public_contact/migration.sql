@@ -1,0 +1,1 @@
+ALTER TABLE "Portrait" ADD COLUMN "publicContact" JSONB NOT NULL DEFAULT '{}';

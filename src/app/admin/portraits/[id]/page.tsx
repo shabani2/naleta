@@ -7,8 +7,10 @@ import { listActiveCategories } from "@/features/categories/service";
 import { listRecentUploads } from "@/features/media/service";
 import { listAdmin } from "@/features/articles/service";
 import { listLinkedArticles } from "@/features/portraits/service";
+import { readPortraitContact } from "@/features/portraits/contact";
 import { requireStaff } from "@/lib/session";
 import { EditorPortrait, PortraitEditor } from "./editor-client";
+import { PortraitContactForm } from "./contact-form";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +80,14 @@ export default async function EditPortraitPage({
           {portrait.fullName}
         </h1>
       </div>
+      {user.role === "ADMIN" && (
+        <PortraitContactForm
+          id={portrait.id}
+          version={portrait.version}
+          initial={readPortraitContact(portrait.publicContact)}
+          published={portrait.status === "PUBLISHED"}
+        />
+      )}
       <PortraitEditor
         portrait={dto}
         categories={categories}
