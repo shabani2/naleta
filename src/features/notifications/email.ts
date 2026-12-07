@@ -25,7 +25,6 @@ const contributorCopy = {
 export function contributionMessage(env: MailSettings, event: ContributionMail) {
   const route = resolveContributionMailRoute(env, event.kind, event.email);
   if (!route || !env.MAIL_SMTP_USER) return null;
-  const isTest = route.mode !== "production";
   let subject: string;
   let body: string;
   let adminUrl: string | undefined;
@@ -43,9 +42,9 @@ export function contributionMessage(env: MailSettings, event: ContributionMail) 
     from: { name: "Naleta Story", address: env.MAIL_SMTP_USER },
     to: { name: "", address: route.to },
     replyTo: { name: "", address: route.replyTo },
-    subject: `${isTest ? "[TEST] " : ""}${subject} · ${event.reference}`,
+    subject: `${subject} · ${event.reference}`,
     text: `Bonjour,\n\n${body}${adminUrl ? `\n${adminUrl}` : ""}\n\nRéférence : ${event.reference}\n\nL’équipe Naleta Story`,
-    html: renderContributionEmail({ subject, body, reference: event.reference, isTest, adminUrl }),
+    html: renderContributionEmail({ subject, body, reference: event.reference, adminUrl }),
     attachments: [{
       filename: "naleta-story.jpg",
       contentType: "image/jpeg",

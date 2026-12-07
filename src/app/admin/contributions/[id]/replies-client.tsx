@@ -69,9 +69,9 @@ export function ContributionReplies({
           Préproduction : l’adresse déclarée n’est pas autorisée pour un envoi direct. Le message ira à la boîte de recette {mailRoute.to}.
         </p>
       )}
-      {mailRoute?.mode === "preview-allowlisted-contributor" && (
+      {mailRoute?.mode === "preview-direct-editorial" && (
         <p className="mt-3 text-sm font-medium [overflow-wrap:anywhere]">
-          Préproduction : cette adresse figure sur la liste de recette. Le message sera directement adressé à {mailRoute.to}.
+          Envoi direct : la réponse sera adressée à {mailRoute.to}.
         </p>
       )}
       {state.replyId && <p role="status" className="mt-3 text-sm font-medium">Réponse mise en file. La réception n’est pas encore confirmée.</p>}
@@ -130,7 +130,7 @@ export function ContributionReplies({
                 <p><b>Destinataire déclaré :</b> {preview.recipient}</p>
                 <p><b>Destinataire effectif :</b> {preview.route.to}</p>
                 <p><b>Répondre à :</b> {preview.route.replyTo}</p>
-                <p><b>Objet :</b> {preview.route.mode !== "production" ? "[TEST] " : ""}Réponse à votre proposition</p>
+                <p><b>Objet :</b> Réponse à votre proposition</p>
                 <p className="max-h-48 overflow-auto whitespace-pre-wrap">{preview.body}</p>
               </div>
               <label className="flex items-start gap-2 text-sm">
