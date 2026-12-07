@@ -36,6 +36,7 @@ describe("téléversement S3 réel sur service isolé", () => {
     expect(results.filter(r=>r.ok)).toHaveLength(1);
     const row = await db.mediaAsset.findFirstOrThrow({where:{uploaderId:user.id}});
     expect(row.originalFilename).toBe("cacao.png");
+    expect(row.mimeType).toBe("image/webp");
     const stored = await readStoredMedia(row.storageKey,5242880);
     expect(await sharp(stored).raw().toBuffer()).toEqual(await sharp(bytes).raw().toBuffer());
     expect((await completeRemoteUpload(user,id)).ok).toBe(false);
@@ -47,6 +48,18 @@ describe("téléversement S3 réel sur service isolé", () => {
     expect((await completeRemoteUpload(user,id)).ok).toBe(false);
     const bad = await stage(Buffer.from("<svg>invalid image</svg>"));
     expect((await completeRemoteUpload(user,bad)).ok).toBe(false);
+  });
+  it("place un GIF en quarantaine, puis conserve uniquement la couverture WebP normalisée", async () => {
+    const gif = await sharp(bytes).gif().toBuffer();
+    const id = await stage(gif, gif.length, "image/gif");
+    const final = await completeRemoteUpload(user, id);
+    expect(final).toMatchObject({ ok: true, data: { mimeType: "image/webp", width: 32, height: 24 } });
+    if (!final.ok) throw new Error(final.error.message);
+    const row = await db.mediaAsset.findUniqueOrThrow({ where: { id: final.data.id } });
+    expect(row.storageKey).toMatch(/\.webp$/);
+    expect((await sharp(await readStoredMedia(row.storageKey, 4_000_000)).metadata()).format).toBe("webp");
+    const ticket = await db.mediaUpload.findUniqueOrThrow({ where: { id } });
+    await expect(readStoredMedia(ticket.storageKey, 5_242_880)).rejects.toThrow();
   });
   it("borne les lectures et refuse les droits absents", async () => {
     expect((await beginRemoteUpload({...user,mustChangePassword:true},{byteSize:10,mimeType:"image/png"})).ok).toBe(false);

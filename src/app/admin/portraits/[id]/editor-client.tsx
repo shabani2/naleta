@@ -1,5 +1,7 @@
 "use client";
 
+import { IMAGE_ACCEPT, IMAGE_INPUT_LABEL } from "@/features/media/formats";
+
 import { uploadMedia } from "@/features/media/upload-client";
 
 import Link from "next/link";
@@ -630,7 +632,7 @@ export function PortraitEditor({
                 className="aspect-[4/5] w-full rounded-md object-cover"
               />
             ) : (
-              <p className="text-sm text-muted-foreground">Aucune photo : téléversez une image JPEG, PNG ou WebP (5 Mo maximum). La photo s’affiche en 4:5.</p>
+              <p className="text-sm text-muted-foreground">Aucune photo : téléversez une image {IMAGE_INPUT_LABEL} (5 Mo maximum). La photo s’affiche en 4:5.</p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" disabled={!editable || uploading} asChild>
@@ -638,7 +640,7 @@ export function PortraitEditor({
                   {uploading ? "Envoi…" : "Choisir une photo"}
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept={IMAGE_ACCEPT}
                     className="sr-only"
                     disabled={!editable || uploading}
                     onChange={(event) => {

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { ImageInputType } from "./formats";
 
 /** Clé opaque d'un média (jamais de chemin disque exposé). */
 export function mediaUrl(id: string): string {
@@ -15,21 +16,28 @@ export function normalizeMediaFilename(value: string): string | null {
   return name && name !== "." && name !== ".." ? name.slice(0, 180) : null;
 }
 
-const SIGNATURES: { mime: string; prefix: Buffer }[] = [
-  { mime: "image/jpeg", prefix: Buffer.from([0xff, 0xd8, 0xff]) },
-  { mime: "image/png", prefix: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) },
-  { mime: "image/webp", prefix: Buffer.from("RIFF") },
-];
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const jpeg = Buffer.from([0xff, 0xd8, 0xff]);
+const tiff = [Buffer.from([0x49, 0x49, 0x2a, 0]), Buffer.from([0x4d, 0x4d, 0, 0x2a])];
 
-/** Vérifie la signature du fichier (refuse SVG, GIF, HTML et polyglottes). */
-export function detectMime(buffer: Buffer): string | null {
-  for (const { mime, prefix } of SIGNATURES) {
-    if (buffer.subarray(0, prefix.length).equals(prefix)) {
-      if (mime === "image/webp" && buffer.subarray(8, 12).toString("ascii") !== "WEBP") {
-        return null;
-      }
-      return mime;
-    }
-  }
+function isAvif(buffer: Buffer): boolean {
+  if (buffer.length < 16 || buffer.toString("ascii", 4, 8) !== "ftyp") return false;
+  const end = buffer.readUInt32BE(0);
+  if (end < 16 || end > buffer.length || end > 4096) return false;
+  const brand = (offset: number) => ["avif", "avis"].includes(buffer.toString("ascii", offset, offset + 4));
+  if (brand(8)) return true;
+  for (let i = 16; i + 4 <= end; i += 4) if (brand(i)) return true;
+  return false;
+}
+
+/** Seule la signature indique le format réel ; le décodage et le réencodage restent obligatoires. */
+export function detectMime(buffer: Buffer): ImageInputType | null {
+  if (buffer.subarray(0, jpeg.length).equals(jpeg)) return "image/jpeg";
+  if (buffer.subarray(0, png.length).equals(png)) return "image/png";
+  if (buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") return "image/webp";
+  if (["GIF87a", "GIF89a"].includes(buffer.toString("ascii", 0, 6))) return "image/gif";
+  if (tiff.some((header) => buffer.subarray(0, 4).equals(header))) return "image/tiff";
+  if (buffer.length >= 54 && buffer.toString("ascii", 0, 2) === "BM") return "image/bmp";
+  if (isAvif(buffer)) return "image/avif";
   return null;
 }

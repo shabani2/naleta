@@ -27,8 +27,8 @@ describe("detectMime", () => {
     expect(detectMime(png)).toBe("image/png");
   });
 
-  it("refuse GIF, SVG et HTML", () => {
-    expect(detectMime(Buffer.from("GIF89a...."))).toBeNull();
+  it("refuse SVG, HTML et RIFF sans marque WebP", () => {
+    expect(detectMime(Buffer.from("RIFF....WAVE"))).toBeNull();
     expect(detectMime(Buffer.from("<svg xmlns"))).toBeNull();
     expect(detectMime(Buffer.from("<html>"))).toBeNull();
   });

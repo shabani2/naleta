@@ -1,5 +1,7 @@
 "use client";
 
+import { IMAGE_ACCEPT, IMAGE_INPUT_LABEL } from "@/features/media/formats";
+
 import { uploadMedia } from "@/features/media/upload-client";
 import { serializeEditorDocument } from "@/features/articles/editor-document";
 
@@ -645,7 +647,7 @@ export function VideoEditor({
                 className="aspect-video w-full rounded-md object-cover"
               />
             ) : (
-              <p className="text-sm text-muted-foreground">Miniature absente. Ajoutez un JPEG, PNG ou WebP de 5 Mo maximum.</p>
+              <p className="text-sm text-muted-foreground">Miniature absente. Ajoutez un fichier {IMAGE_INPUT_LABEL} de 5 Mo maximum.</p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" disabled={!editable || uploading} asChild>
@@ -653,7 +655,7 @@ export function VideoEditor({
                   {uploading ? "Envoi…" : "Choisir une miniature"}
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept={IMAGE_ACCEPT}
                     className="sr-only"
                     disabled={!editable || uploading}
                     onChange={(event) => {
