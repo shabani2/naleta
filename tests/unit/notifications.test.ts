@@ -59,6 +59,29 @@ describe("e-mails de contribution", () => {
     expect(contributionMessage(production, { ...receipt, email: "" })).toBeNull();
   });
 
+  it("affiche l’adresse déclarée seulement dans l’alerte de dépôt routée à l’équipe", () => {
+    const submitterEmail = "contributor&atelier@example.test";
+    const alert = { kind: "new-for-admin", id: "internal-123", reference: receipt.reference, email: production.MAIL_ADMIN_TO, submitterEmail } as const;
+    const staging = { ...production, APP_ENV: "staging", MAIL_RECIPIENT_OVERRIDE: "qa@example.test", MAIL_INTERNAL_RECIPIENT_OVERRIDE: "team@example.test" } as const;
+    for (const [env, recipient] of [[production, production.MAIL_ADMIN_TO], [staging, "team@example.test"]] as const) {
+      const rendered = contributionMessage(env, alert);
+      expect(rendered).toMatchObject({ to: { address: recipient }, from: { address: production.MAIL_SMTP_USER } });
+      expect(rendered?.replyTo.address).not.toBe(submitterEmail);
+      expect(rendered?.subject).not.toContain(submitterEmail);
+      expect(rendered?.text).toContain(`Adresse déclarée du contributeur (non vérifiée) : ${submitterEmail}`);
+      expect(rendered?.html).toContain("contributor&amp;atelier@example.test");
+    }
+    for (const env of [{ ...staging, MAIL_INTERNAL_RECIPIENT_OVERRIDE: undefined }, { ...staging, APP_ENV: "test" as const }]) {
+      const rendered = contributionMessage(env, alert);
+      expect(rendered?.to.address).toBe("qa@example.test");
+      expect(rendered?.text).not.toContain(submitterEmail);
+      expect(rendered?.html).not.toContain("contributor&amp;atelier@example.test");
+    }
+    const assignment = contributionMessage(staging, { ...alert, kind: "assigned" });
+    expect(assignment?.text).not.toContain(submitterEmail);
+    expect(assignment?.html).not.toContain("contributor&amp;atelier@example.test");
+  });
+
   it("envoie le texte éditorial au contributeur sur staging sans libellé de recette", async () => {
     const staging = { ...production, APP_ENV: "staging", MAIL_RECIPIENT_OVERRIDE: "qa@example.test" } as const;
     const message = { ...receipt, kind: "editorial-reply", body: "Pouvez-vous préciser la période du récit ?" } as const;
@@ -129,7 +152,7 @@ describe("e-mails de contribution", () => {
       to: { address: receipt.email }, replyTo: { address: "team-qa@example.test" },
     });
     for (const kind of ["assigned", "new-for-admin"] as const) {
-      expect(contributionMessage(env, { ...receipt, kind, id: "123" })).toMatchObject({
+      expect(contributionMessage(env, { ...receipt, kind, id: "123", submitterEmail: receipt.email })).toMatchObject({
         to: { address: "team-qa@example.test" }, replyTo: { address: "team-qa@example.test" },
       });
     }
