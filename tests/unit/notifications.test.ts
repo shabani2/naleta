@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+import { editorialReplyFingerprint, resolveContributionMailRoute } from "@/features/notifications/routing";
 import { describe, expect, it, vi } from "vitest";
 import { contributionMessage, sendContributionMail, type MailSettings } from "@/features/notifications/email";
 
@@ -96,7 +98,7 @@ describe("e-mails de contribution", () => {
     const visitor = contributionMessage(staging, event);
     expect(visitor?.html).toContain("Le titre &lt;à confirmer&gt; &amp; l’heure.<br>Pouvez-vous préciser ?");
     expect(visitor?.html).toContain("NL-&lt;ABC&gt;");
-    expect(visitor?.html).toContain("Ce message n’a pas été envoyé au contributeur");
+    expect(visitor?.html).toContain("Message de préproduction destiné à une boîte de recette autorisée");
     expect(visitor?.html).not.toContain(receipt.email);
     expect(visitor?.html).not.toContain("Ouvrir le dossier éditorial");
     expect(visitor?.text).toContain(event.body);
@@ -105,6 +107,58 @@ describe("e-mails de contribution", () => {
     const internal = contributionMessage(production, { kind: "assigned", id: "internal-123", reference: receipt.reference, email: "editor@example.test" });
     expect(internal?.html).toContain('href="https://naleta.org/admin/contributions/internal-123"');
     expect(internal?.html).toContain("Ouvrir le dossier éditorial");
+  });
+
+  it("distribue le dépôt en staging entre le contributeur autorisé et la boîte équipe", () => {
+    const staging = {
+      ...production, APP_ENV: "staging", MAIL_RECIPIENT_OVERRIDE: "default@example.test",
+      MAIL_INTERNAL_RECIPIENT_OVERRIDE: "team-qa@example.test",
+      MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST: ["contributor@example.test"],
+    } as const;
+    // Use the same staged policy for the form receipt and all staff replies.
+    const env = { ...staging, MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST: [...staging.MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST] };
+    for (const kind of ["received", "needs-info", "accepted", "rejected"] as const) {
+      const mail = contributionMessage(env, { ...receipt, kind, email: " Contributor@EXAMPLE.TEST " });
+      expect(mail).toMatchObject({ to: { address: receipt.email }, replyTo: { address: "team-qa@example.test" } });
+      expect(mail?.subject).toMatch(/^\[TEST\]/);
+    }
+    expect(contributionMessage(env, { ...receipt, kind: "editorial-reply", body: "Merci." })).toMatchObject({
+      to: { address: receipt.email }, replyTo: { address: "team-qa@example.test" },
+    });
+    for (const kind of ["assigned", "new-for-admin"] as const) {
+      expect(contributionMessage(env, { ...receipt, kind, id: "123" })).toMatchObject({
+        to: { address: "team-qa@example.test" }, replyTo: { address: "team-qa@example.test" },
+      });
+    }
+    for (const email of ["other@example.test", "contributor+other@example.test", "contributor@example.test.invalid"]) {
+      const mail = contributionMessage(env, { ...receipt, email });
+      expect(mail).toMatchObject({ to: { address: "default@example.test" }, replyTo: { address: "default@example.test" } });
+      expect(JSON.stringify(mail)).not.toContain(email);
+    }
+    expect(resolveContributionMailRoute({ ...env, MAIL_INTERNAL_RECIPIENT_OVERRIDE: undefined }, "editorial-reply", receipt.email)?.replyTo)
+      .toBe("default@example.test");
+    expect(resolveContributionMailRoute({ ...env, APP_ENV: "test" }, "received", receipt.email)?.to).toBe("default@example.test");
+    expect(resolveContributionMailRoute({ ...env, APP_ENV: "production" }, "received", receipt.email)).toEqual({
+      to: receipt.email, replyTo: production.MAIL_REPLY_TO, mode: "production",
+    });
+  });
+
+  it("invalide une réponse en attente si son routage direct est modifié, sans casser l’ancienne redirection", () => {
+    const env = {
+      ...production, APP_ENV: "staging", AUTH_SECRET: "mail-test-only-secret",
+      MAIL_RECIPIENT_OVERRIDE: "default@example.test",
+    } as const;
+    const legacy = createHmac("sha256", env.AUTH_SECRET)
+      .update(JSON.stringify(["naleta-editorial-reply", env.APP_ENV, receipt.email, env.MAIL_RECIPIENT_OVERRIDE]))
+      .digest("hex");
+    expect(editorialReplyFingerprint(env, receipt.email)).toBe(legacy);
+    const split = {
+      ...env, MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST: [receipt.email], MAIL_INTERNAL_RECIPIENT_OVERRIDE: "team@example.test",
+    };
+    const approved = editorialReplyFingerprint(split, receipt.email);
+    expect(approved).not.toBe(legacy);
+    expect(editorialReplyFingerprint({ ...split, MAIL_INTERNAL_RECIPIENT_OVERRIDE: "replacement@example.test" }, receipt.email)).not.toBe(approved);
+    expect(editorialReplyFingerprint({ ...split, MAIL_ENABLED: false }, receipt.email)).toBeNull();
   });
 
   it("exige TLS sur les deux ports autorisés", async () => {

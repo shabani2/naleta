@@ -134,7 +134,7 @@ describeDb("contributions : PostgreSQL isolé", () => {
     const row = await received();
     const old = await received();
     const body = "Merci pour votre proposition. Pouvez-vous préciser la période concernée ?";
-    const draft = { body, expectedVersion: 1, confirmed: true };
+    const draft = { body, expectedVersion: 1, confirmed: true, expectedRecipient: "qa@example.org", expectedReplyTo: "qa@example.org" };
     vi.stubEnv("MAIL_ENABLED", "false");
     resetEnvCache();
     expect((await postContributionReply(editor, row.id, draft)).ok).toBe(false);
@@ -153,6 +153,8 @@ describeDb("contributions : PostgreSQL isolé", () => {
       expect((await postContributionReply({ ...editor, isActive: false }, row.id, draft)).ok).toBe(false);
       expect((await postContributionReply(editor, row.id, { ...draft, body: "" })).ok).toBe(false);
       expect((await postContributionReply(editor, row.id, { ...draft, confirmed: false })).ok).toBe(false);
+      expect((await postContributionReply(editor, row.id, { ...draft, expectedRecipient: row.submitterEmail })).ok).toBe(false);
+      expect((await postContributionReply(editor, row.id, { ...draft, expectedReplyTo: row.submitterEmail })).ok).toBe(false);
       expect((await addContributionNote(editor, row.id, { note: "Note interne confidentielle" })).ok).toBe(true);
       const results = await Promise.all([postContributionReply(editor, row.id, draft), postContributionReply(editor, row.id, draft)]);
       expect(results.filter((result) => result.ok)).toHaveLength(1);

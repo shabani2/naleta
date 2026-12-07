@@ -1,12 +1,12 @@
 import nodemailer from "nodemailer";
 
 import type { AppEnv } from "@/lib/env";
+import { resolveContributionMailRoute, type MailRoutingSettings } from "./routing";
 import { renderContributionEmail } from "./email-html";
 import { NALETA_EMAIL_LOGO_CID, NALETA_EMAIL_LOGO_JPEG } from "./email-logo";
 
-export type MailSettings = Pick<AppEnv,
-  "APP_ENV" | "APP_URL" | "MAIL_ENABLED" | "MAIL_SMTP_HOST" | "MAIL_SMTP_PORT" |
-  "MAIL_SMTP_USER" | "MAIL_SMTP_PASSWORD" | "MAIL_REPLY_TO" | "MAIL_ADMIN_TO" | "MAIL_RECIPIENT_OVERRIDE"
+export type MailSettings = MailRoutingSettings & Pick<AppEnv,
+  "APP_URL" | "MAIL_SMTP_HOST" | "MAIL_SMTP_PORT" | "MAIL_SMTP_USER" | "MAIL_SMTP_PASSWORD" | "MAIL_ADMIN_TO"
 >;
 
 type ContributorEvent = "received" | "needs-info" | "accepted" | "rejected";
@@ -23,10 +23,9 @@ const contributorCopy = {
 } as const;
 
 export function contributionMessage(env: MailSettings, event: ContributionMail) {
-  if (!env.MAIL_ENABLED || !event.email || !env.MAIL_SMTP_USER || !env.MAIL_REPLY_TO) return null;
-  // Un environnement non productif ne peut jamais contacter l'adresse métier.
-  const to = env.APP_ENV === "production" ? event.email : env.MAIL_RECIPIENT_OVERRIDE;
-  if (!to) return null;
+  const route = resolveContributionMailRoute(env, event.kind, event.email);
+  if (!route || !env.MAIL_SMTP_USER) return null;
+  const isTest = route.mode !== "production";
   let subject: string;
   let body: string;
   let adminUrl: string | undefined;
@@ -42,12 +41,11 @@ export function contributionMessage(env: MailSettings, event: ContributionMail) 
   }
   return {
     from: { name: "Naleta Story", address: env.MAIL_SMTP_USER },
-    to: { name: "", address: to },
-    // Pas de destinataires métier supplémentaires en préproduction.
-    replyTo: { name: "", address: env.APP_ENV === "production" ? env.MAIL_REPLY_TO : to },
-    subject: `${env.APP_ENV === "production" ? "" : "[TEST] "}${subject} · ${event.reference}`,
+    to: { name: "", address: route.to },
+    replyTo: { name: "", address: route.replyTo },
+    subject: `${isTest ? "[TEST] " : ""}${subject} · ${event.reference}`,
     text: `Bonjour,\n\n${body}${adminUrl ? `\n${adminUrl}` : ""}\n\nRéférence : ${event.reference}\n\nL’équipe Naleta Story`,
-    html: renderContributionEmail({ subject, body, reference: event.reference, isTest: env.APP_ENV !== "production", adminUrl }),
+    html: renderContributionEmail({ subject, body, reference: event.reference, isTest, adminUrl }),
     attachments: [{
       filename: "naleta-story.jpg",
       contentType: "image/jpeg",

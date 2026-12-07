@@ -22,6 +22,12 @@ const envSchema = z.object({
   MAIL_REPLY_TO: z.union([z.email(), z.literal("")]).optional(),
   MAIL_ADMIN_TO: z.union([z.email(), z.literal("")]).optional(),
   MAIL_RECIPIENT_OVERRIDE: z.union([z.email(), z.literal("")]).optional(),
+  MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST: z.string()
+    .max(8000)
+    .transform((value) => [...new Set(value.split(",").map((address) => address.trim().toLowerCase()).filter(Boolean))])
+    .pipe(z.array(z.email()).max(25))
+    .optional(),
+  MAIL_INTERNAL_RECIPIENT_OVERRIDE: z.union([z.email(), z.literal("")]).optional(),
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   S3_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().default("auto"),
@@ -48,7 +54,12 @@ export function getEnv(): AppEnv {
   const recipientOverride = raw["APP_ENV"] === "production"
     ? undefined
     : raw["MAIL_RECIPIENT_OVERRIDE"] || raw["MAIL_TEST_RECIPIENT"];
-  const parsed = envSchema.safeParse({ ...raw, MAIL_RECIPIENT_OVERRIDE: recipientOverride });
+  const parsed = envSchema.safeParse({
+    ...raw,
+    MAIL_RECIPIENT_OVERRIDE: recipientOverride,
+    MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST: raw["APP_ENV"] === "staging" ? raw["MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST"] : undefined,
+    MAIL_INTERNAL_RECIPIENT_OVERRIDE: raw["APP_ENV"] === "staging" ? raw["MAIL_INTERNAL_RECIPIENT_OVERRIDE"] : undefined,
+  });
   if (!parsed.success) {
     throw new Error(
       `Configuration invalide : ${parsed.error.issues.map((i) => `${i.path.join(".")} — ${i.message}`).join("; ")}`,

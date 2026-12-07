@@ -1,10 +1,10 @@
-import { createHmac } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 
 import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { newId } from "@/lib/slug";
 import { sendContributionMail, smtpErrorKind, type ContributionMail } from "./email";
+import { editorialReplyFingerprint, resolveContributionMailRoute } from "./routing";
 
 type Kind = ContributionMail["kind"];
 const EDITORIAL_REPLY = "editorial-reply";
@@ -26,22 +26,15 @@ export async function enqueueContributionMail(
   return { id, kind };
 }
 
-function recipientFingerprint(email: string): string {
-  const env = getEnv();
-  const routing = env.APP_ENV === "production" ? email : env.MAIL_RECIPIENT_OVERRIDE;
-  return createHmac("sha256", env.AUTH_SECRET)
-    .update(JSON.stringify(["naleta-editorial-reply", env.APP_ENV, email, routing]))
-    .digest("hex");
-}
-
 export async function enqueueEditorialReplyMail(
   tx: Prisma.TransactionClient, contributionId: string, email: string, body: string,
 ): Promise<MailTicket> {
   const id = newId();
+  const recipientEmailFingerprint = editorialReplyFingerprint(getEnv(), email);
+  if (!recipientEmailFingerprint) throw new Error("Routage de l’e-mail indisponible");
   await tx.contributionMailOutbox.create({
     data: {
-      id, contributionId, kind: EDITORIAL_REPLY, editorialBody: body,
-      recipientEmailFingerprint: recipientFingerprint(email),
+      id, contributionId, kind: EDITORIAL_REPLY, editorialBody: body, recipientEmailFingerprint,
     },
   });
   return { id, kind: EDITORIAL_REPLY };
@@ -70,8 +63,9 @@ async function deliverEditorialReply(id: string, contributionId: string, attempt
     });
     if (!mail) return; // Supprimé après réservation.
     const { contribution, editorialBody } = mail;
-    const valid = editorialBody && contribution.submitterEmail && contribution.status !== "ARCHIVED"
-      && mail.recipientEmailFingerprint === recipientFingerprint(contribution.submitterEmail);
+    const fingerprint = editorialReplyFingerprint(getEnv(), contribution.submitterEmail);
+    const valid = editorialBody && fingerprint && contribution.status !== "ARCHIVED"
+      && mail.recipientEmailFingerprint === fingerprint;
     if (valid) {
       await sendContributionMail(getEnv(), {
         kind: EDITORIAL_REPLY, reference: contribution.publicReference,
@@ -125,8 +119,9 @@ export async function deliverContributionMail(id: string): Promise<void> {
       return;
     }
     const message = await resolveMessage(row.contributionId, row.kind, row.recipientUserId);
-    if (message) await sendContributionMail(env, message);
-    await db.contributionMailOutbox.updateMany({ where, data: { finishedAt: new Date(), outcome: message ? "sent" : "skipped" } });
+    const routable = message && resolveContributionMailRoute(env, message.kind, message.email);
+    if (message && routable) await sendContributionMail(env, message);
+    await db.contributionMailOutbox.updateMany({ where, data: { finishedAt: new Date(), outcome: routable ? "sent" : "skipped" } });
   } catch (error) {
     const terminal = row.attempts >= MAX_ATTEMPTS;
     await db.contributionMailOutbox.updateMany({

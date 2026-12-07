@@ -35,9 +35,9 @@ Une erreur SMTP est journalisée sans adresse ni contenu. L’état affiché dis
    politique DMARC plus stricte.
 3. En **Vercel Preview, branche staging uniquement**, ajouter les variables
    du modèle `.env.staging.example`. Utiliser une boîte d'envoi de test et
-   une adresse de recette contrôlée dans `MAIL_RECIPIENT_OVERRIDE` : tous les
-   messages, y compris ceux destinés à l'équipe, y sont redirigés et le sujet
-   porte le préfixe `[TEST]`. Si la préproduction utilise encore
+   une adresse de recette contrôlée dans `MAIL_RECIPIENT_OVERRIDE`. Sans
+   réglage supplémentaire, tous les messages y sont redirigés. Le sujet
+   porte toujours le préfixe `[TEST]` hors production. Si la préproduction utilise encore
    `MAIL_TEST_RECIPIENT`, le réglage reste accepté : ajouter la même valeur
    sous `MAIL_RECIPIENT_OVERRIDE`, redéployer et vérifier avant de retirer
    l’ancien nom. La nouvelle valeur non vide prévaut. Enregistrer le mot de passe SMTP uniquement
@@ -49,16 +49,22 @@ Une erreur SMTP est journalisée sans adresse ni contenu. L’état affiché dis
    réponses et `MAIL_ADMIN_TO` les alertes du formulaire. Passer
    `MAIL_ENABLED=true` uniquement avec ces valeurs complètes.
 5. Redéployer puis tester avec une histoire fictive : vérifier le dépôt,
-   l'accusé, l'alerte équipe, l'attribution puis une décision dans la seule
-   boîte de recette, ainsi que l'absence de doublon en cas de réémission.
+   l'accusé, l'alerte équipe, l'attribution et une décision dans les boîtes
+   de recette configurées. Vérifier aussi l'absence de doublon en cas de réémission.
    Examiner le dossier indésirables et les résultats SPF/DKIM/DMARC dans les
    en-têtes. Ne pas utiliser des adresses de visiteurs pour la recette.
 6. Configurer séparément le VPS de production (`APP_ENV=production`,
    `APP_URL=https://naleta.org`), avec son propre secret. Ne pas copier
    la redirection de préproduction ni ses identifiants vers la production. Avec
-   `APP_ENV=production`, les deux noms de la redirection sont ignorés. Les
+   `APP_ENV=production`, la redirection et les deux options de staging sont ignorées. Les
    réponses vont à l’adresse de la proposition, et les alertes à `MAIL_ADMIN_TO`.
    Pour désactiver les envois : `MAIL_ENABLED=false`, puis redéployer.
+
+## Tester l’accusé et l’alerte dans des boîtes distinctes sur staging
+
+- `MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST` : adresses de recette autorisées, séparées par des virgules (25 au maximum). La comparaison ignore la casse et les espaces aux extrémités, mais exige l’adresse exacte : aucun domaine générique ni alias automatique. L’accusé et les décisions d’un contributeur autorisé vont directement à cette boîte. Les autres vont à la boîte de secours `MAIL_RECIPIENT_OVERRIDE`.
+- `MAIL_INTERNAL_RECIPIENT_OVERRIDE` : boîte de l’équipe de recette. Les alertes de dépôt et d’attribution en staging y sont envoyées, y compris quand l’auteur n’est pas autorisé en direct. C’est aussi l’adresse de réponse des messages envoyés directement à un contributeur autorisé. Si elle est vide, utiliser la boîte de secours. Les messages redirigés vers la boîte de secours restent sans destinataire métier en réponse.
+- Renseigner seulement des boîtes dont l’équipe a vérifié le contrôle et l’accord pour la recette. Déposer une proposition synthétique depuis une adresse autorisée et vérifier les deux remises, puis vérifier qu’une adresse non autorisée ne reçoit rien directement. Dans l’aperçu d’une réponse, contrôler **Destinataire effectif** et **Répondre à**. L’application refuse une confirmation dont l’aperçu ne correspond plus au routage actuel.
 
 Sources : [paramètres SMTP Hostinger](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/),
 [SMTP sur Vercel](https://vercel.com/kb/guide/serverless-functions-and-smtp).

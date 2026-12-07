@@ -18,7 +18,7 @@ export function renderContributionEmail({ subject, body, reference, isTest, admi
   const safeReference = escapeHtml(reference);
   const safeBody = escapeHtml(body).replace(/\r\n|\r|\n/g, "<br>");
   const safeAdminUrl = adminUrl && /^https?:\/\//i.test(adminUrl) ? escapeHtml(adminUrl) : undefined;
-  const testBanner = isTest ? `<tr><td bgcolor="#fff1d6" style="padding:12px 24px;color:#643c07;font-size:13px;line-height:1.5;"><strong>Recette</strong> · Ce message n’a pas été envoyé au contributeur.</td></tr>` : "";
+  const testBanner = isTest ? `<tr><td bgcolor="#fff1d6" style="padding:12px 24px;color:#643c07;font-size:13px;line-height:1.5;"><strong>Recette</strong> · Message de préproduction destiné à une boîte de recette autorisée.</td></tr>` : "";
   const action = safeAdminUrl ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;"><tr>
 <td bgcolor="#0759c7" style="border-radius:7px;"><a href="${safeAdminUrl}" style="display:inline-block;padding:12px 18px;font-size:15px;line-height:1.4;font-weight:700;color:#ffffff;text-decoration:none;">Ouvrir le dossier éditorial</a></td></tr></table>` : "";
   return `<!doctype html>

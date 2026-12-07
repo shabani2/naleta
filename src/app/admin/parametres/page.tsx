@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/session";
 import { getSiteIdentity } from "@/lib/site";
 import { AdminForm } from "@/features/admin/admin-form";
+import { SmtpDiagnostic } from "./smtp-diagnostic";
 export default async function SettingsPage() {
   await requireAdmin(); const site = await getSiteIdentity();
   return <div className="space-y-6"><h1 className="font-display text-3xl font-bold">Paramètres du site</h1><AdminForm mode="settings" title="Identité publique" submit="Enregistrer les paramètres" fields={[
@@ -13,5 +14,5 @@ export default async function SettingsPage() {
     { name: "legalNotice", label: "Mentions légales", type: "textarea", value: site.legalNotice, max: 20000 },
     { name: "privacyPolicy", label: "Politique de confidentialité", type: "textarea", value: site.privacyPolicy, max: 20000 },
     { name: "legalApproved", label: "Publier ces deux textes après leur validation par le responsable du site", type: "checkbox", value: String(site.legalApproved) },
-  ]} /></div>;
+  ]} /><SmtpDiagnostic /></div>;
 }

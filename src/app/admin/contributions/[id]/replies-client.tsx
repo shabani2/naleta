@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { ContributionMailRoute } from "@/features/notifications/routing";
 import { postContributionReplyAction } from "@/features/contributions/actions";
 
 const outcomeLabels: Record<string, string> = {
@@ -23,7 +24,7 @@ export function ContributionReplies({
   recipient,
   archived,
   mailEnabled,
-  testRecipient,
+  mailRoute,
   replies,
 }: {
   contributionId: string;
@@ -31,12 +32,12 @@ export function ContributionReplies({
   recipient: string;
   archived: boolean;
   mailEnabled: boolean;
-  testRecipient: string | null;
+  mailRoute: ContributionMailRoute | null;
   replies: { id: string; body: string | null; createdAt: Date | string; finishedAt: Date | string | null; outcome: string | null }[];
 }): React.JSX.Element | null {
   const router = useRouter();
   const [body, setBody] = useState("");
-  const [preview, setPreview] = useState<{ body: string; version: number; recipient: string } | null>(null);
+  const [preview, setPreview] = useState<{ body: string; version: number; recipient: string; route: ContributionMailRoute } | null>(null);
   const [state, action, pending] = useActionState(async (
     previous: Awaited<ReturnType<typeof postContributionReplyAction>>,
     data: FormData,
@@ -51,25 +52,30 @@ export function ContributionReplies({
   }, {});
 
   if (!recipient) return null;
-  const enabled = mailEnabled && !archived;
+  const enabled = mailEnabled && !archived && mailRoute !== null;
   return (
     <section aria-labelledby="contribution-replies-heading" className="rounded-xl border bg-card p-5 md:p-6">
       <h2 id="contribution-replies-heading" className="font-display text-xl font-semibold">
         Répondre au contributeur
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        La réponse est envoyée par e-mail à l’adresse déclarée, dont la propriété n’a pas été vérifiée par Naleta.
+        Naleta n’a pas vérifié la propriété de l’adresse déclarée. Vérifiez le destinataire effectif dans l’aperçu avant l’envoi.
         N’y incluez ni notes internes, ni coordonnées, ni données sensibles.
       </p>
       {!mailEnabled && <p role="status" className="mt-3 text-sm font-medium">L’envoi d’e-mails est désactivé dans cet environnement.</p>}
       {archived && <p className="mt-3 text-sm text-muted-foreground">Dossier archivé : l’envoi de nouvelles réponses est désactivé.</p>}
-      {testRecipient && mailEnabled && (
+      {mailRoute?.mode === "preview-fallback" && (
         <p className="mt-3 text-sm font-medium [overflow-wrap:anywhere]">
-          Préproduction : seul le destinataire de recette {testRecipient} recevra cet e-mail.
+          Préproduction : l’adresse déclarée n’est pas autorisée pour un envoi direct. Le message ira à la boîte de recette {mailRoute.to}.
+        </p>
+      )}
+      {mailRoute?.mode === "preview-allowlisted-contributor" && (
+        <p className="mt-3 text-sm font-medium [overflow-wrap:anywhere]">
+          Préproduction : cette adresse figure sur la liste de recette. Le message sera directement adressé à {mailRoute.to}.
         </p>
       )}
       {state.replyId && <p role="status" className="mt-3 text-sm font-medium">Réponse mise en file. La réception n’est pas encore confirmée.</p>}
-      {enabled && (
+      {enabled && mailRoute && (
         <div className="mt-4 space-y-3">
           <Label htmlFor="contribution-reply">Message destiné au contributeur</Label>
           <Textarea
@@ -79,7 +85,7 @@ export function ContributionReplies({
             value={body}
             onChange={(event) => setBody(event.target.value)}
           />
-          <Button type="button" disabled={body.trim().length < 2} onClick={() => setPreview({ body: body.trim(), version, recipient })}>
+          <Button type="button" disabled={body.trim().length < 2} onClick={() => setPreview({ body: body.trim(), version, recipient, route: mailRoute })}>
             Prévisualiser l’e-mail
           </Button>
         </div>
@@ -118,10 +124,13 @@ export function ContributionReplies({
               <input type="hidden" name="id" value={contributionId} />
               <input type="hidden" name="expectedVersion" value={preview.version} />
               <input type="hidden" name="body" value={preview.body} />
+              <input type="hidden" name="expectedRecipient" value={preview.route.to} />
+              <input type="hidden" name="expectedReplyTo" value={preview.route.replyTo} />
               <div className="space-y-2 rounded-md border p-3 text-sm [overflow-wrap:anywhere]">
                 <p><b>Destinataire déclaré :</b> {preview.recipient}</p>
-                {testRecipient && <p><b>Destinataire effectif de recette :</b> {testRecipient}</p>}
-                <p><b>Objet :</b> {testRecipient ? "[TEST] " : ""}Réponse à votre proposition</p>
+                <p><b>Destinataire effectif :</b> {preview.route.to}</p>
+                <p><b>Répondre à :</b> {preview.route.replyTo}</p>
+                <p><b>Objet :</b> {preview.route.mode !== "production" ? "[TEST] " : ""}Réponse à votre proposition</p>
                 <p className="max-h-48 overflow-auto whitespace-pre-wrap">{preview.body}</p>
               </div>
               <label className="flex items-start gap-2 text-sm">
