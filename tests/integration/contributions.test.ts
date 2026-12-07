@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createHmac, randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { type SessionUser } from "@/lib/permissions";
 import { CONSENT_VERSION } from "@/features/contributions/schemas";
@@ -8,6 +8,11 @@ import { eraseContributionPrivateData, rectifyContributionContact } from "@/feat
 import { getPublicBySlug } from "@/features/articles/service";
 import { slugify } from "@/lib/slug";
 import { hashKey } from "@/features/media/validation";
+
+import { getEnv, resetEnvCache } from "@/lib/env";
+
+const { scheduleContributionMail } = vi.hoisted(() => ({ scheduleContributionMail: vi.fn() }));
+vi.mock("@/features/notifications/schedule", () => ({ scheduleContributionMail }));
 
 const describeDb = process.env["TEST_DATABASE_URL"] ? describe : describe.skip;
 describeDb("contributions : PostgreSQL isolé", () => {
@@ -120,6 +125,49 @@ describeDb("contributions : PostgreSQL isolé", () => {
     expect(erased.idempotencyKey).toBeNull();
     expect(await db.contributionNote.count({ where: { contributionId: row.id } })).toBe(0);
   });
+  it("programme les e-mails après succès sans doublon, spam ni diffusion de notes", async () => {
+    vi.stubEnv("APP_ENV", "test");
+    vi.stubEnv("MAIL_ENABLED", "true");
+    vi.stubEnv("MAIL_SMTP_USER", "notifications@example.org");
+    vi.stubEnv("MAIL_SMTP_PASSWORD", "test-only-not-a-secret");
+    vi.stubEnv("MAIL_REPLY_TO", "editorial@example.org");
+    vi.stubEnv("MAIL_ADMIN_TO", "editorial@example.org");
+    vi.stubEnv("MAIL_TEST_RECIPIENT", "qa@example.org");
+    resetEnvCache();
+    scheduleContributionMail.mockClear();
+    const email = `contrib-${suffix}@example.org`;
+    const ip = randomUUID(); ips.push(ip);
+    const receiptKey = `contrib-mail:${createHmac("sha256", getEnv().AUTH_SECRET).update(email).digest("hex")}`;
+    try {
+      const payload = input({ submitterEmail: email });
+      const first = await submitContribution(payload, ip);
+      if (!first.ok) throw new Error(first.error.message);
+      const row = await db.contribution.findUniqueOrThrow({ where: { publicReference: first.data.reference } });
+      ids.push(row.id);
+      expect(await submitContribution(payload, ip)).toEqual({ ok: true, data: { reference: row.publicReference, duplicate: true } });
+      await submitContribution(input({ submitterEmail: email, website: "https://spam.example" }), ip);
+      expect(scheduleContributionMail.mock.calls.map(([event]) => event.kind)).toEqual(["received", "new-for-admin"]);
+
+      // Nouvelle contribution à la même adresse : l'équipe est notifiée, pas le visiteur.
+      await received({ submitterEmail: email });
+      expect(scheduleContributionMail.mock.calls.map(([event]) => event.kind)).toEqual(["received", "new-for-admin", "new-for-admin"]);
+
+      expect((await assignContribution(admin, row.id, { assigneeId: editor.id, expectedVersion: 1 })).ok).toBe(true);
+      expect((await assignContribution(admin, row.id, { assigneeId: editor.id, expectedVersion: 2 })).ok).toBe(true);
+      expect((await startContributionReview(editor, row.id, 3)).ok).toBe(true);
+      expect((await requestContributionInfo(editor, row.id, "Motif privé", 4)).ok).toBe(true);
+      expect((await rejectContribution(editor, row.id, "Ancienne version", 4)).ok).toBe(false);
+      expect((await rejectContribution(editor, row.id, "Motif privé", 5)).ok).toBe(true);
+      expect(scheduleContributionMail.mock.calls.map(([event]) => event.kind))
+        .toEqual(["received", "new-for-admin", "new-for-admin", "assigned", "needs-info", "rejected"]);
+      expect(JSON.stringify(scheduleContributionMail.mock.calls)).not.toContain("Motif privé");
+    } finally {
+      await db.loginAttempt.deleteMany({ where: { key: receiptKey } });
+      vi.unstubAllEnvs();
+      resetEnvCache();
+    }
+  });
+
   it("contrôle les droits, les versions et les périodes", async () => {
     const row = await received();
     const inactive = { ...editor, isActive: false };

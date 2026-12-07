@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 
 import { audit } from "@/lib/audit";
@@ -6,6 +6,9 @@ import { db } from "@/lib/db";
 import { fail, type ServiceResult } from "@/lib/errors";
 import { can, type SessionUser } from "@/lib/permissions";
 import { newId, slugify, uniqueSlug } from "@/lib/slug";
+
+import { scheduleContributionMail } from "@/features/notifications/schedule";
+import { getEnv } from "@/lib/env";
 
 import { isUniqueError, VersionConflictError } from "@/features/articles/service";
 import { BodyValidationError, parseAndValidateBody } from "@/features/articles/tiptap";
@@ -78,6 +81,12 @@ export async function submitContribution(
     // Spam probable : réponse neutre, sans création ni journal.
     return { ok: true, data: { reference: makeReference(), duplicate: false } };
   }
+  const env = getEnv();
+  // Le formulaire n'authentifie pas le destinataire. Au plus un accusé par
+  // adresse et par heure, même si plusieurs origines soumettent un récit.
+  const mailKey = env.MAIL_ENABLED
+    ? `contrib-mail:${createHmac("sha256", env.AUTH_SECRET).update(input.submitterEmail.toLowerCase()).digest("hex")}`
+    : null;
   const key = hashKey(`contrib|${ip || "unknown"}`);
   await pruneAttempts();
   const windowStart = new Date(Date.now() - WINDOW_MS);
@@ -90,7 +99,7 @@ export async function submitContribution(
           where: { idempotencyKey: input.idempotencyKey },
           select: { publicReference: true },
         });
-        if (existing) return { reference: existing.publicReference, duplicate: true };
+        if (existing) return { reference: existing.publicReference, duplicate: true } as const;
         const recent = await tx.loginAttempt.count({ where: { key, createdAt: { gte: windowStart } } });
         if (recent >= MAX_PER_HOUR) return null;
         const row = await tx.contribution.create({
@@ -119,10 +128,24 @@ export async function submitContribution(
           entityId: row.id,
           metadata: { kind: input.kind },
         });
-        return { reference: row.publicReference, duplicate: false };
+        let sendReceipt = false;
+        if (mailKey) {
+          await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${mailKey}, 0))::text AS locked`;
+          const recentReceipt = await tx.loginAttempt.count({ where: { key: mailKey, createdAt: { gte: windowStart } } });
+          if (recentReceipt === 0) {
+            await tx.loginAttempt.create({ data: { id: newId(), key: mailKey } });
+            sendReceipt = true;
+          }
+        }
+        return { reference: row.publicReference, id: row.id, duplicate: false, sendReceipt } as const;
       });
       if (!outcome) return { ok: false, error: fail("rate_limited", "Trop de propositions. Réessayez dans une heure.") };
-      return { ok: true, data: outcome };
+      if (env.MAIL_ENABLED && !outcome.duplicate) {
+        const { reference, id } = outcome;
+        if (outcome.sendReceipt) scheduleContributionMail({ kind: "received", reference, email: input.submitterEmail });
+        if (env.MAIL_ADMIN_TO) scheduleContributionMail({ kind: "new-for-admin", reference, id, email: env.MAIL_ADMIN_TO });
+      }
+      return { ok: true, data: { reference: outcome.reference, duplicate: outcome.duplicate } };
     } catch (error) {
       if (isUniqueError(error)) {
         const raced = await db.contribution.findUnique({
@@ -329,6 +352,7 @@ export async function assignContribution(
   }
   const current = await db.contribution.findUnique({ where: { id } });
   if (!current) return { ok: false, error: fail("not_found", "Proposition introuvable. Revenez à la liste.") };
+  let assigneeEmail: string | null = null;
   if (parsed.data.assigneeId) {
     const assignee = await db.user.findFirst({
       where: { id: parsed.data.assigneeId, isActive: true, role: { in: ["ADMIN", "EDITOR"] } },
@@ -336,6 +360,7 @@ export async function assignContribution(
     if (!assignee) {
       return { ok: false, error: fail("validation", "Membre indisponible. Choisissez un membre actif.") };
     }
+    if (current.assignedToId !== assignee.id) assigneeEmail = assignee.email;
   }
   try {
     await db.$transaction(async (tx) => {
@@ -354,6 +379,9 @@ export async function assignContribution(
         actorId: user.id,
         metadata: { assigned: parsed.data.assigneeId !== null },
       });
+    });
+    if (assigneeEmail) scheduleContributionMail({
+      kind: "assigned", reference: current.publicReference, id, email: assigneeEmail,
     });
     return { ok: true, data: { id } };
   } catch (error) {
@@ -422,6 +450,10 @@ async function transitionContribution(
         actorId: user.id,
         metadata: { from: current.status, to },
       });
+    });
+    const kind = to === "NEEDS_INFO" ? "needs-info" : to === "ACCEPTED" ? "accepted" : to === "REJECTED" ? "rejected" : null;
+    if (kind && current.submitterEmail) scheduleContributionMail({
+      kind, reference: current.publicReference, email: current.submitterEmail,
     });
     return { ok: true, data: { id } };
   } catch (error) {
