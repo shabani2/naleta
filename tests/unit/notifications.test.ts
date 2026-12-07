@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { contributionMessage, sendContributionMail, type MailSettings } from "@/features/notifications/email";
 
 const { createTransport, sendMail } = vi.hoisted(() => {
-  const sendMail = vi.fn().mockResolvedValue(undefined);
-  return { createTransport: vi.fn(() => ({ sendMail })), sendMail };
+  const sendMail = vi.fn().mockResolvedValue({ accepted: ["smtp@example.test"] });
+  return { createTransport: vi.fn(() => ({ sendMail, close: vi.fn() })), sendMail };
 });
 vi.mock("nodemailer", () => ({ default: { createTransport } }));
 
@@ -48,6 +48,23 @@ describe("e-mails de contribution", () => {
     expect(contributionMessage(production, event)?.text).toContain("https://naleta.org/admin/contributions/internal-123");
     expect(contributionMessage(production, { ...receipt, kind: "rejected" })?.text).not.toContain("/admin");
     expect(contributionMessage(production, { ...receipt, email: "" })).toBeNull();
+  });
+
+  it("prépare le texte éditorial et limite sa remise à la boîte de recette hors production", async () => {
+    const staging = { ...production, APP_ENV: "staging", MAIL_TEST_RECIPIENT: "qa@example.test" } as const;
+    const message = { ...receipt, kind: "editorial-reply", body: "Pouvez-vous préciser la période du récit ?" } as const;
+    const rendered = contributionMessage(staging, message);
+    expect(rendered).toMatchObject({
+      to: { address: "qa@example.test" },
+      subject: "[TEST] Réponse à votre proposition · NL-EXAMPLE1",
+    });
+    expect(rendered?.text).toContain(message.body);
+    expect(rendered?.text).not.toContain("/admin/");
+    expect(JSON.stringify(rendered)).not.toContain(receipt.email);
+    await sendContributionMail(staging, message);
+    expect(sendMail).toHaveBeenLastCalledWith(expect.objectContaining({ signal: expect.any(AbortSignal) }));
+    sendMail.mockResolvedValueOnce({ accepted: [] });
+    await expect(sendContributionMail(staging, message)).rejects.toThrow("Acceptation SMTP non confirmée");
   });
 
   it("exige TLS sur les deux ports autorisés", async () => {

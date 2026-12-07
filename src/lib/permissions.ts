@@ -21,7 +21,8 @@ export type Action =
   | "media.upload"
   | "media.delete"
   | "contribution.review"
-  | "contribution.manage";
+  | "contribution.manage"
+  | "comment.moderate";
 
 const EDITOR_ACTIONS: ReadonlySet<Action> = new Set([
   "article.create",
@@ -29,6 +30,7 @@ const EDITOR_ACTIONS: ReadonlySet<Action> = new Set([
   "article.submit",
   "media.upload",
   "contribution.review",
+  "comment.moderate",
 ]);
 
 const ADMIN_ACTIONS: ReadonlySet<Action> = new Set([
@@ -42,6 +44,7 @@ const ADMIN_ACTIONS: ReadonlySet<Action> = new Set([
   "media.upload",
   "media.delete",
   "contribution.review",
+  "comment.moderate",
   "contribution.manage",
 ]);
 

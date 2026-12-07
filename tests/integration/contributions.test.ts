@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { type SessionUser } from "@/lib/permissions";
 import { CONSENT_VERSION } from "@/features/contributions/schemas";
 import { addContributionNote, acceptContribution, archiveContribution, assignContribution, convertContribution, getContributionById, listContributions, rejectContribution, requestContributionInfo, resumeContributionReview, startContributionReview, submitContribution } from "@/features/contributions/service";
+import { postContributionReply } from "@/features/contributions/replies";
 import { eraseContributionPrivateData, rectifyContributionContact } from "@/features/contributions/privacy";
 import { getPublicBySlug } from "@/features/articles/service";
 import { slugify } from "@/lib/slug";
@@ -129,6 +130,83 @@ describeDb("contributions : PostgreSQL isolé", () => {
     expect(erased.idempotencyKey).toBeNull();
     expect(await db.contributionNote.count({ where: { contributionId: row.id } })).toBe(0);
   });
+  it("met l’e-mail confirmé en file sans donnée du dossier, refuse les doublons et purge le corps", async () => {
+    const row = await received();
+    const old = await received();
+    const body = "Merci pour votre proposition. Pouvez-vous préciser la période concernée ?";
+    const draft = { body, expectedVersion: 1, confirmed: true };
+    vi.stubEnv("MAIL_ENABLED", "false");
+    resetEnvCache();
+    expect((await postContributionReply(editor, row.id, draft)).ok).toBe(false);
+
+    vi.stubEnv("APP_ENV", "test");
+    vi.stubEnv("MAIL_ENABLED", "true");
+    vi.stubEnv("MAIL_SMTP_USER", "notifications@example.org");
+    vi.stubEnv("MAIL_SMTP_PASSWORD", "test-only-not-a-secret");
+    vi.stubEnv("MAIL_REPLY_TO", "editorial@example.org");
+    vi.stubEnv("MAIL_ADMIN_TO", "editorial@example.org");
+    vi.stubEnv("MAIL_TEST_RECIPIENT", "qa@example.org");
+    resetEnvCache();
+    scheduleContributionMail.mockClear();
+    sendContributionMail.mockClear();
+    try {
+      expect((await postContributionReply({ ...editor, isActive: false }, row.id, draft)).ok).toBe(false);
+      expect((await postContributionReply(editor, row.id, { ...draft, body: "" })).ok).toBe(false);
+      expect((await postContributionReply(editor, row.id, { ...draft, confirmed: false })).ok).toBe(false);
+      expect((await addContributionNote(editor, row.id, { note: "Note interne confidentielle" })).ok).toBe(true);
+      const results = await Promise.all([postContributionReply(editor, row.id, draft), postContributionReply(editor, row.id, draft)]);
+      expect(results.filter((result) => result.ok)).toHaveLength(1);
+      const queued = await db.contributionMailOutbox.findFirstOrThrow({ where: { contributionId: row.id, kind: "editorial-reply" } });
+      expect(queued.editorialBody).toBe(body);
+      expect(queued.recipientEmailFingerprint).toMatch(/^[a-f0-9]{64}$/);
+      expect(JSON.stringify(queued)).not.toContain(row.submitterEmail);
+      expect(scheduleContributionMail).toHaveBeenCalledExactlyOnceWith({ id: queued.id, kind: "editorial-reply" });
+
+      await deliverContributionMail(queued.id);
+      await deliverContributionMail(queued.id);
+      expect(sendContributionMail).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+        kind: "editorial-reply", body, email: row.submitterEmail, reference: row.publicReference,
+      });
+      const recorded = await db.contributionMailOutbox.findUniqueOrThrow({ where: { id: queued.id } });
+      expect(recorded.outcome).toBe("sent");
+      const adminView = await getContributionById(admin, row.id);
+      expect(adminView.ok && adminView.data.editorialReplies).toEqual([
+        expect.objectContaining({ id: queued.id, body, outcome: "sent" }),
+      ]);
+      expect(JSON.stringify(adminView)).not.toContain(queued.recipientEmailFingerprint);
+      const events = await db.auditEvent.findMany({ where: { entityId: row.id, action: "contribution.reply_posted" } });
+      expect(events).toHaveLength(1);
+      expect(JSON.stringify(events)).not.toContain(body);
+
+      const stale = await postContributionReply(editor, old.id, draft);
+      if (!stale.ok) throw new Error(stale.error.message);
+      expect((await rectifyContributionContact(admin, old.id, { submitterName: old.submitterName, submitterEmail: "rectified@example.org", expectedVersion: 2 })).ok).toBe(true);
+      sendContributionMail.mockClear();
+      await deliverContributionMail(stale.data.id);
+      expect(sendContributionMail).not.toHaveBeenCalled();
+      expect((await db.contributionMailOutbox.findUniqueOrThrow({ where: { id: stale.data.id } })).outcome).toBe("skipped");
+
+      // Même si le serveur a pu accepter une remise interrompue, jamais de deuxième tentative automatique.
+      const uncertain = await postContributionReply(editor, old.id, { ...draft, expectedVersion: 3 });
+      if (!uncertain.ok) throw new Error(uncertain.error.message);
+      sendContributionMail.mockRejectedValueOnce(new Error("Transport interrompu"));
+      await deliverContributionMail(uncertain.data.id);
+      await deliverContributionMail(uncertain.data.id);
+      expect(sendContributionMail).toHaveBeenCalledTimes(1);
+      expect((await db.contributionMailOutbox.findUniqueOrThrow({ where: { id: uncertain.data.id } })).outcome).toBe("unconfirmed");
+
+      expect((await startContributionReview(editor, row.id, 2)).ok).toBe(true);
+      expect((await rejectContribution(editor, row.id, "Vérifications insuffisantes", 3)).ok).toBe(true);
+      expect((await archiveContribution(admin, row.id, 4)).ok).toBe(true);
+      expect((await postContributionReply(editor, row.id, { ...draft, expectedVersion: 5 })).ok).toBe(false);
+      expect((await eraseContributionPrivateData(admin, row.id, 5)).ok).toBe(true);
+      expect(await db.contributionMailOutbox.count({ where: { contributionId: row.id, kind: "editorial-reply" } })).toBe(0);
+    } finally {
+      vi.unstubAllEnvs();
+      resetEnvCache();
+    }
+  });
+
   it("retrouve les dossiers de la dernière page quand la pagination dépasse la file", async () => {
     const first = await received();
     const second = await received();

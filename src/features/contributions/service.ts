@@ -8,7 +8,7 @@ import { can, type SessionUser } from "@/lib/permissions";
 import { newId, slugify, uniqueSlug } from "@/lib/slug";
 
 import { scheduleContributionMail } from "@/features/notifications/schedule";
-import { enqueueContributionMail, type MailTicket } from "@/features/notifications/outbox";
+import { cancelPendingEditorialReplies, enqueueContributionMail, type MailTicket } from "@/features/notifications/outbox";
 import { getEnv } from "@/lib/env";
 
 import { isUniqueError, VersionConflictError } from "@/features/articles/service";
@@ -283,6 +283,7 @@ export async function getContributionById(user: SessionUser, id: string): Promis
   resolutionReason: string | null;
   version: number;
   createdAt: Date;
+  editorialReplies: { id: string; body: string | null; createdAt: Date; finishedAt: Date | null; outcome: string | null }[];
   notes: { id: string; note: string; createdAt: Date; author: { displayName: string } }[];
   conversion: {
     target: "article" | "portrait";
@@ -301,6 +302,12 @@ export async function getContributionById(user: SessionUser, id: string): Promis
       notes: {
         orderBy: [{ createdAt: "asc" }],
         include: { author: { select: { displayName: true } } },
+      },
+      mailOutbox: {
+        where: { kind: "editorial-reply" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 20,
+        select: { id: true, editorialBody: true, createdAt: true, finishedAt: true, outcome: true },
       },
       conversion: {
         include: {
@@ -333,6 +340,7 @@ export async function getContributionById(user: SessionUser, id: string): Promis
       version: contribution.version,
       createdAt: contribution.createdAt,
       notes: contribution.notes,
+      editorialReplies: contribution.mailOutbox.map(({ editorialBody, ...reply }) => ({ ...reply, body: editorialBody })),
       conversion: contribution.conversion
         ? contribution.conversion.article
           ? {
@@ -467,6 +475,7 @@ async function transitionContribution(
         actorId: user.id,
         metadata: { from: current.status, to },
       });
+      if (to === "ARCHIVED") await cancelPendingEditorialReplies(tx, id);
       const kind = to === "NEEDS_INFO" ? "needs-info" : to === "ACCEPTED" ? "accepted" : to === "REJECTED" ? "rejected" : null;
       return getEnv().MAIL_ENABLED && kind && current.submitterEmail ? enqueueContributionMail(tx, id, kind) : null;
     });

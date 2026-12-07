@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { can, type SessionUser } from "@/lib/permissions";
 import { fail, type ServiceResult } from "@/lib/errors";
+import { cancelPendingEditorialReplies } from "@/features/notifications/outbox";
 import { VersionConflictError } from "@/features/articles/service";
 
 const contactSchema = z.object({
@@ -16,8 +17,10 @@ export async function rectifyContributionContact(user: SessionUser, id: string, 
   if (!parsed.success) return { ok: false, error: fail("validation", "Coordonnées invalides. Vérifiez le nom et l’email.") };
   try {
     await db.$transaction(async (tx) => {
+      const previous = await tx.contribution.findUnique({ where: { id }, select: { submitterEmail: true } });
       const result = await tx.contribution.updateMany({ where: { id, version: parsed.data.expectedVersion, submitterEmail: { not: "" } }, data: { submitterName: parsed.data.submitterName, submitterEmail: parsed.data.submitterEmail, version: { increment: 1 } } });
       if (!result.count) throw new VersionConflictError();
+      if (previous?.submitterEmail !== parsed.data.submitterEmail) await cancelPendingEditorialReplies(tx, id);
       await audit(tx, { action: "contribution.rectified", entityType: "Contribution", entityId: id, actorId: user.id });
     });
     return { ok: true, data: { id } };
@@ -40,6 +43,7 @@ export async function eraseContributionPrivateData(user: SessionUser, id: string
       } });
       if (!result.count) throw new VersionConflictError();
       await tx.contributionNote.deleteMany({ where: { contributionId: id } });
+      await tx.contributionMailOutbox.deleteMany({ where: { contributionId: id, kind: "editorial-reply" } });
       await audit(tx, { action: "contribution.erased", entityType: "Contribution", entityId: id, actorId: user.id });
     });
     return { ok: true, data: { id } };

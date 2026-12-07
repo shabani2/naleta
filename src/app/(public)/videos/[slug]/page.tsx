@@ -1,3 +1,4 @@
+import { CommentSection, PhotoCommentsLink } from "@/features/comments/comment-section";
 import { RelatedContent } from "@/features/search/related-content";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -121,6 +122,9 @@ export default async function VideoPage({
             Lien vidéo indisponible. Revenez à la liste des vidéos.
           </p>
         )}
+        {video.thumbnailMediaId && (
+          <div className="mt-2"><PhotoCommentsLink mediaId={video.thumbnailMediaId} /></div>
+        )}
         {video.thumbnailMedia?.credit && (
           <p className="mt-2 text-right text-sm text-muted-foreground">
             Miniature : {video.thumbnailMedia.credit}
@@ -151,6 +155,7 @@ export default async function VideoPage({
 
 
 
+      <CommentSection target={{ kind: "video", id: video.id }} />
       <RelatedContent type="video" id={video.id} />
 
       <script
