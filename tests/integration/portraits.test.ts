@@ -28,6 +28,7 @@ import {
   setPortraitArticles,
   submitPortraitForReview,
   updatePortrait,
+  updatePortraitContact,
 } from "@/features/portraits/service";
 import type { SessionUser } from "@/lib/permissions";
 
@@ -190,6 +191,23 @@ describeDb("workflow portraits (PostgreSQL de test)", () => {
     expect(visible.map((a) => a.id)).toContain(article.data.id);
     const reciprocal = await listPublishedPortraitsForArticle(article.data.id);
     expect(reciprocal.map((p) => p.id)).toContain(id);
+
+    // Les coordonnées sont indépendantes du statut et réservées à l’administrateur.
+    const version = await currentVersion(id);
+    const contact = { email: "atelier@example.com", linkedin: "https://www.linkedin.com/in/atelier" };
+    const requested = { fields: contact, confirmedPublic: true, expectedVersion: version };
+    const deniedContact = await updatePortraitContact(editor, id, requested);
+    expect(deniedContact.ok ? null : deniedContact.error.code).toBe("forbidden");
+    expect((await updatePortraitContact(admin, id, { ...requested, confirmedPublic: false })).ok).toBe(true);
+    expect((await getPublicPortraitBySlug(published.data.slug))?.contact).toBeNull();
+    const stale = await updatePortraitContact(admin, id, requested);
+    expect(stale.ok ? null : stale.error.code).toBe("conflict");
+    expect((await updatePortraitContact(admin, id, { ...requested, expectedVersion: await currentVersion(id) })).ok).toBe(true);
+    expect((await getPublicPortraitBySlug(published.data.slug))?.contact).toEqual(contact);
+    expect((await listPublicPortraits({ province: "Nord-Kivu" })).items.find((p) => p.id === id))
+      .not.toHaveProperty("publicContact");
+    expect((await updatePortraitContact(admin, id, { ...requested, confirmedPublic: false, expectedVersion: await currentVersion(id) })).ok).toBe(true);
+    expect((await getPublicPortraitBySlug(published.data.slug))?.contact).toBeNull();
 
     // Retrait : le portrait disparaît du public et la relation aussi.
     const archived = await archivePortrait(admin, id, await currentVersion(id));

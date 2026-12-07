@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { ArticleBody } from "@/components/editorial/article-body";
 import { formatDate } from "@/components/editorial/article-card";
+import { PortraitContact } from "@/components/editorial/portrait-contact";
 import { ShareButton } from "@/components/editorial/share-button";
 import type { TipTapDoc } from "@/features/articles/tiptap";
 import {
@@ -131,6 +132,7 @@ export default async function PortraitPage({
             </p>
             <ShareButton title={portrait.fullName} />
           </div>
+          {portrait.contact && <PortraitContact contact={portrait.contact} />}
         </div>
       </div>
 

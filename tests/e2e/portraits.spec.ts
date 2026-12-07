@@ -61,6 +61,16 @@ test("admin : brouillon portrait → relecture → publication → lecture publi
   await page.getByRole("button", { name: /publier/i }).click();
   await expect(page.getByText("Portrait publié", { exact: true })).toBeVisible();
 
+  // Les coordonnées autorisées s’affichent sans dépublier le portrait.
+  const editUrl = page.url();
+  await page.getByText("Coordonnées publiques", { exact: true }).click();
+  await page.getByLabel("LinkedIn", { exact: true }).fill("https://www.linkedin.com/in/atelier");
+  await page.getByLabel("Numéro professionnel ou public").fill("+243 900 000 000");
+  await page.getByLabel("Adresse professionnelle publique").fill("Atelier, Kinshasa");
+  await page.getByText("J’ai vérifié l’accord de la personne pour afficher publiquement ces coordonnées.").click();
+  await page.getByRole("button", { name: "Enregistrer les coordonnées" }).click();
+  await expect(page.getByText(/Coordonnées visibles sur la fiche/)).toBeVisible();
+
   // Lecture publique : le portrait publié apparaît et se lit sans erreur.
   await page.goto("/portraits");
   const link = page.getByRole("link", { name: new RegExp(name.slice(0, 20)) }).first();
@@ -68,6 +78,20 @@ test("admin : brouillon portrait → relecture → publication → lecture publi
   await link.click();
   await expect(page).toHaveURL(/\/portraits\/.+/);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+  const publicUrl = page.url();
+  const contactSection = page.getByRole("region", { name: "Coordonnées publiques" });
+  await expect(contactSection.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute("href", "https://www.linkedin.com/in/atelier");
+  await expect(contactSection.getByRole("link", { name: /Appeler/ })).toHaveAttribute("href", "tel:+243900000000");
+  await expect(contactSection.getByText("Atelier, Kinshasa")).toBeVisible();
+  await page.goto(editUrl);
+  await page.getByText("Coordonnées publiques", { exact: true }).click();
+  await page.getByRole("checkbox", { name: /J’ai vérifié l’accord/ }).uncheck();
+  await page.getByRole("button", { name: "Enregistrer les coordonnées" }).click();
+  await expect(page.getByText(/Coordonnées non affichées sur la fiche publique/)).toBeVisible();
+  await page.goto(publicUrl);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Coordonnées publiques" })).toHaveCount(0);
 
   // Retrait : le portrait disparaît du public (404).
   await page.goto("/admin/portraits");
