@@ -42,11 +42,10 @@ export function contributionMessage(env: MailSettings, event: ContributionMail) 
   };
 }
 
-export async function sendContributionMail(env: MailSettings, event: ContributionMail): Promise<void> {
-  const message = contributionMessage(env, event);
-  if (!message || !env.MAIL_SMTP_USER || !env.MAIL_SMTP_PASSWORD) return;
+function createMailTransport(env: MailSettings) {
+  if (!env.MAIL_SMTP_USER || !env.MAIL_SMTP_PASSWORD) return null;
   const secure = env.MAIL_SMTP_PORT === 465;
-  const transport = nodemailer.createTransport({
+  return nodemailer.createTransport({
     host: env.MAIL_SMTP_HOST,
     port: env.MAIL_SMTP_PORT,
     secure,
@@ -59,5 +58,39 @@ export async function sendContributionMail(env: MailSettings, event: Contributio
     disableFileAccess: true,
     disableUrlAccess: true,
   });
+}
+
+/** Journaliser uniquement les codes, jamais le message retourné par SMTP. */
+export function smtpErrorKind(error: unknown): string {
+  if (typeof error !== "object" || error === null) return "unknown";
+  const code = "code" in error ? error.code : undefined;
+  const response = "responseCode" in error ? error.responseCode : undefined;
+  const known = typeof code === "string" && [
+    "EAUTH", "ECONNECTION", "ECONNREFUSED", "ETIMEDOUT", "ETLS", "ESOCKET",
+    "EDNS", "ENOTFOUND", "ENETUNREACH", "EENVELOPE", "EMESSAGE", "EPROTOCOL",
+  ].includes(code) ? code : "unknown";
+  return typeof response === "number" && Number.isInteger(response) && response >= 400 && response <= 599
+    ? `${known}/${response}` : known;
+}
+
+export async function verifyMailTransport(env: MailSettings): Promise<string> {
+  if (!env.MAIL_ENABLED) return "disabled";
+  const transport = createMailTransport(env);
+  if (!transport) return "unconfigured";
+  try {
+    await transport.verify();
+    return "authenticated";
+  } catch (error) {
+    return smtpErrorKind(error);
+  } finally {
+    transport.close();
+  }
+}
+
+export async function sendContributionMail(env: MailSettings, event: ContributionMail): Promise<void> {
+  const message = contributionMessage(env, event);
+  if (!message) return;
+  const transport = createMailTransport(env);
+  if (!transport) return;
   await transport.sendMail(message);
 }
