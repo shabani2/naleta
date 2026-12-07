@@ -226,6 +226,8 @@ export async function postContributionReplyAction(_state: ActionState, formData:
   const result = await postContributionReply(user, id, {
     body: formString(formData, "body"),
     confirmed: formData.get("confirmed") === "on",
+    expectedRecipient: formString(formData, "expectedRecipient"),
+    expectedReplyTo: formString(formData, "expectedReplyTo"),
     expectedVersion: formString(formData, "expectedVersion"),
   });
   if (!result.ok) return toState(result);

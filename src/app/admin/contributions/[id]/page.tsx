@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
+import { resolveContributionMailRoute } from "@/features/notifications/routing";
 import { listActiveCategories } from "@/features/categories/service";
 import { getContributionById } from "@/features/contributions/service";
 import { getSessionUser, requireStaff } from "@/lib/session";
@@ -52,7 +53,7 @@ export default async function ContributionDetailPage({
         categories={categories}
         isAdmin={user.role === "ADMIN"}
         mailEnabled={env.MAIL_ENABLED}
-        testRecipient={env.APP_ENV !== "production" ? env.MAIL_RECIPIENT_OVERRIDE || null : null}
+        mailRoute={resolveContributionMailRoute(env, "editorial-reply", result.data.submitterEmail)}
       />
     </div>
   );

@@ -25,6 +25,7 @@ import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { ContributionContact } from "./contact-client";
+import type { ContributionMailRoute } from "@/features/notifications/routing";
 import { ContributionReplies } from "./replies-client";
 import { STATUS_LABEL } from "@/features/contributions/schemas";
 import {
@@ -89,14 +90,14 @@ export function ContributionDetail({
   categories,
   isAdmin,
   mailEnabled,
-  testRecipient,
+  mailRoute,
 }: {
   contribution: ContributionDto;
   staff: { id: string; displayName: string; role: string }[];
   categories: { id: string; name: string }[];
   isAdmin: boolean;
   mailEnabled: boolean;
-  testRecipient: string | null;
+  mailRoute: ContributionMailRoute | null;
 }): React.JSX.Element {
   const router = useRouter();
   const version = contribution.version;
@@ -305,7 +306,7 @@ export function ContributionDetail({
             recipient={contribution.submitterEmail}
             archived={status === "ARCHIVED"}
             mailEnabled={mailEnabled}
-            testRecipient={testRecipient}
+            mailRoute={mailRoute}
             replies={contribution.editorialReplies}
           />
 
