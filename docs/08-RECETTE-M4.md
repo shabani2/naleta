@@ -71,18 +71,12 @@ traces des échecs se trouvent dans `test-results/e2e/`.
 
 ## Limitation des soumissions
 
-Le quota est de cinq nouvelles propositions par heure et par origine. Un verrou
-transactionnel PostgreSQL sérialise le contrôle et l’écriture. Les réémissions
-de la même clé renvoient la référence existante sans consommer de quota supplémentaire.
-Une panne de base ne désactive pas le quota ; un message d’envoi indisponible est affiché.
-Les tentatives de plus de 24 heures sont nettoyées lors des soumissions.
-
-Par défaut, aucun en-tête IP client n’est accepté : le quota est partagé. Pour
-une installation derrière un reverse proxy maîtrisé, activer
-`CONTRIBUTION_TRUST_PROXY=true` et configurer le proxy pour **écraser** `X-Real-IP`
-avec l’adresse de sa connexion cliente. Interdire l’accès direct à l’application.
-`X-Forwarded-For` est ignoré. Ne pas activer ce réglage sur un serveur directement exposé.
-
+Il n’y a plus de quota horaire de dépôt. Vérifier qu’au moins six
+propositions valides avec des clés distinctes sont enregistrées depuis la
+même connexion. Les réémissions de la même clé renvoient la référence existante.
+Le champ anti-robot invisible reste actif et les accusés par e-mail restent
+limités à un par adresse et par heure. Une panne de base affiche un message
+d’envoi indisponible.
 La requête Server Action est limitée par Next à 1 Mio. L’action vérifie en plus
 64 Kio de champs, puis les limites métier, dont 10 000 caractères de récit.
 

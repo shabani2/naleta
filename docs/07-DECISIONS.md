@@ -66,10 +66,9 @@
 - Consentement M4 version `v2` : accord de traitement distinct de l’attestation
   de droits, tous deux non précochés et vérifiés côté serveur. Le texte reste à
   approuver avant ouverture publique ; aucune durée légale n’est inventée.
-- Quota de cinq nouvelles propositions/heure : contrôle et écriture dans une
-  transaction verrouillée par origine. Sans proxy approuvé, quota partagé ;
-  aucun `X-Forwarded-For` accepté. `CONTRIBUTION_TRUST_PROXY` active uniquement
-  `X-Real-IP`, à écraser par le reverse proxy et à protéger contre l’accès direct.
+- Le quota de dépôt a été retiré : la clé d’idempotence unique conserve
+  la déduplication des réémissions. Le champ anti-robot, la validation
+  de taille et le plafond des accusés e-mail restent en place.
 - Rectification des coordonnées et effacement du dossier privé archivé réservés
   aux admins, avec version optimiste, confirmation et audit sans coordonnées.
   La trace de traitement et la relation éditoriale sont conservées ; les contenus

@@ -1,13 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import type { ActionState } from "@/features/articles/actions";
 import { getSessionUser } from "@/lib/session";
-import { getEnv } from "@/lib/env";
-import { contributionClientIp } from "./request";
 import { submitContributionSchema } from "./schemas";
 import { postContributionReply } from "./replies";
 import {
@@ -36,11 +33,6 @@ function revalidateContributionPaths(): void {
 function formString(formData: FormData, key: string): string {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
-}
-
-async function requestIp(): Promise<string> {
-  const store = await headers();
-  return contributionClientIp(store, getEnv().CONTRIBUTION_TRUST_PROXY);
 }
 
 /** Soumission publique d'une histoire (aucun compte requis). */
@@ -73,7 +65,7 @@ export async function submitContributionAction(
   }
   let result;
   try {
-    result = await submitContribution(parsed.data, await requestIp());
+    result = await submitContribution(parsed.data);
   } catch {
     return { error: "Envoi indisponible. Réessayez dans quelques instants." };
   }

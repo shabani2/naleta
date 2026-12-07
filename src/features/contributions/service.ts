@@ -14,7 +14,6 @@ import { getEnv } from "@/lib/env";
 import { isUniqueError, VersionConflictError } from "@/features/articles/service";
 import { BodyValidationError, parseAndValidateBody } from "@/features/articles/tiptap";
 import { syncInlineMedia } from "@/features/media/service";
-import { hashKey } from "@/features/media/validation";
 
 import {
   assignContributionSchema,
@@ -27,8 +26,7 @@ import {
 } from "./schemas";
 import { deriveExcerpt, textToTipTapDoc } from "./text";
 
-const MAX_PER_HOUR = 5;
-const WINDOW_MS = 60 * 60 * 1000;
+const RECEIPT_WINDOW_MS = 60 * 60 * 1000;
 
 /** Référence publique opaque : non devinable, sans PII. */
 function makeReference(): string {
@@ -58,12 +56,9 @@ export interface SubmitResult {
  * Soumission publique (aucun compte requis).
  * Honeypot rempli → succès factice neutre (aucune création, anti-spam).
  * Clé d'idempotence → renvoie la référence existante (anti double-clic/réémission).
- * Rate-limit persistant sérialisé par origine hachée.
+ * Aucun quota de dépôt. Seul l’accusé e-mail est limité par adresse.
  */
-export async function submitContribution(
-  raw: unknown,
-  ip: string,
-): Promise<ServiceResult<SubmitResult>> {
+export async function submitContribution(raw: unknown): Promise<ServiceResult<SubmitResult>> {
   const parsed = submitContributionSchema.safeParse(raw);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
@@ -83,26 +78,15 @@ export async function submitContribution(
   const mailKey = env.MAIL_ENABLED
     ? `contrib-mail:${createHmac("sha256", env.AUTH_SECRET).update(input.submitterEmail.toLowerCase()).digest("hex")}`
     : null;
-  const anonymousOrigin = !ip || ip === "unknown";
-  const key = anonymousOrigin
-    ? `contrib-contact:${createHmac("sha256", env.AUTH_SECRET).update(input.submitterEmail.toLowerCase()).digest("hex")}`
-    : hashKey(`contrib|${ip}`);
-  const fallbackKey = "contrib:unknown-origin";
-  const windowStart = new Date(Date.now() - WINDOW_MS);
+  const windowStart = new Date(Date.now() - RECEIPT_WINDOW_MS);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const outcome = await db.$transaction(async (tx) => {
-        // Verrou transactionnel : quota et idempotence sérialisés par origine.
-        if (anonymousOrigin) await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${fallbackKey}, 0))::text AS locked`;
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))::text AS locked`;
         const existing = await tx.contribution.findUnique({
           where: { idempotencyKey: input.idempotencyKey },
           select: { publicReference: true },
         });
         if (existing) return { reference: existing.publicReference, duplicate: true } as const;
-        const recent = await tx.loginAttempt.count({ where: { key, createdAt: { gte: windowStart } } });
-        if (recent >= MAX_PER_HOUR) return null;
-        if (anonymousOrigin && await tx.loginAttempt.count({ where: { key: fallbackKey, createdAt: { gte: windowStart } } }) >= 60) return null;
         const row = await tx.contribution.create({
           data: {
             id: newId(),
@@ -122,10 +106,6 @@ export async function submitContribution(
           },
           select: { id: true, publicReference: true },
         });
-        await tx.loginAttempt.createMany({ data: [
-          { id: newId(), key },
-          ...(anonymousOrigin ? [{ id: newId(), key: fallbackKey }] : []),
-        ] });
         await audit(tx, {
           action: "contribution.received",
           entityType: "Contribution",
@@ -146,7 +126,6 @@ export async function submitContribution(
         if (env.MAIL_ENABLED && env.MAIL_ADMIN_TO) tickets.push(await enqueueContributionMail(tx, row.id, "new-for-admin"));
         return { reference: row.publicReference, duplicate: false, tickets } as const;
       });
-      if (!outcome) return { ok: false, error: fail("rate_limited", "Trop de propositions. Réessayez dans une heure.") };
       if (!outcome.duplicate) for (const ticket of outcome.tickets) scheduleContributionMail(ticket);
       return { ok: true, data: { reference: outcome.reference, duplicate: outcome.duplicate } };
     } catch (error) {

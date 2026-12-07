@@ -8,7 +8,6 @@ import { postContributionReply } from "@/features/contributions/replies";
 import { eraseContributionPrivateData, rectifyContributionContact } from "@/features/contributions/privacy";
 import { getPublicBySlug } from "@/features/articles/service";
 import { slugify } from "@/lib/slug";
-import { hashKey } from "@/features/media/validation";
 
 import { deliverContributionMail } from "@/features/notifications/outbox";
 import { getEnv, resetEnvCache } from "@/lib/env";
@@ -28,7 +27,6 @@ describeDb("contributions : PostgreSQL isolé", () => {
   const ids: string[] = [];
   const drafts: string[] = [];
   const portraits: string[] = [];
-  const ips: string[] = [];
   const input = (extra: Record<string, unknown> = {}) => ({
     kind: "SELF", submitterName: "Identité privée", submitterEmail: "private@example.org",
     title: `Démo contribution ${randomUUID()}`, storyText: "Une histoire de démonstration sans coordonnées. ".repeat(5),
@@ -36,8 +34,7 @@ describeDb("contributions : PostgreSQL isolé", () => {
     idempotencyKey: randomUUID(), website: "", ...extra,
   });
   async function received(extra: Record<string, unknown> = {}) {
-    const ip = randomUUID(); ips.push(ip);
-    const result = await submitContribution(input(extra), ip);
+    const result = await submitContribution(input(extra));
     if (!result.ok) throw new Error(result.error.code);
     const row = await db.contribution.findUniqueOrThrow({ where: { publicReference: result.data.reference } });
     ids.push(row.id); return row;
@@ -53,32 +50,31 @@ describeDb("contributions : PostgreSQL isolé", () => {
     await db.article.deleteMany({ where: { id: { in: drafts } } });
     await db.portrait.deleteMany({ where: { id: { in: portraits } } });
     await db.auditEvent.deleteMany({ where: { OR: [{ entityId: { in: [...ids, ...drafts, ...portraits] } }, { actorId: { in: [admin.id, editor.id] } }] } });
-    await db.loginAttempt.deleteMany({ where: { key: { in: ips.map((ip) => hashKey(`contrib|${ip}`)) } } });
     await db.category.delete({ where: { id: categoryId } });
     await db.user.deleteMany({ where: { id: { in: [admin.id, editor.id] } } });
     await db.$disconnect();
   });
   it("refuse les accords absents et ignore le spam sans écrire", async () => {
-    const ip = randomUUID(); ips.push(ip);
-    expect((await submitContribution(input({ consentConfirmed: false }), ip)).ok).toBe(false);
-    const spam = await submitContribution(input({ website: "https://spam.example" }), ip);
+    expect((await submitContribution(input({ consentConfirmed: false }))).ok).toBe(false);
+    const spam = await submitContribution(input({ website: "https://spam.example" }));
     expect(spam.ok).toBe(true);
     if (spam.ok) expect(await db.contribution.findUnique({ where: { publicReference: spam.data.reference } })).toBeNull();
   });
-  it("sérialise huit soumissions simultanées : cinq acceptées maximum", async () => {
-    const ip = randomUUID(); ips.push(ip);
-    const results = await Promise.all(Array.from({ length: 8 }, () => submitContribution(input(), ip)));
-    expect(results.filter((result) => result.ok)).toHaveLength(5);
-    for (const result of results) if (result.ok) ids.push((await db.contribution.findUniqueOrThrow({ where: { publicReference: result.data.reference } })).id);
+  it("enregistre huit propositions simultanées depuis le même contact", async () => {
+    const results = await Promise.all(Array.from({ length: 8 }, () => submitContribution(input())));
+    const refs = results.flatMap((result) => result.ok ? [result.data.reference] : []);
+    const rows = await db.contribution.findMany({ where: { publicReference: { in: refs } }, select: { id: true } });
+    ids.push(...rows.map(({ id }) => id));
+    expect(new Set(refs).size).toBe(8);
+    expect(rows).toHaveLength(8);
   });
   it("renvoie la même référence en cas de réémission concurrente", async () => {
-    const ip = randomUUID(); ips.push(ip); const payload = input();
-    const results = await Promise.all(Array.from({ length: 8 }, () => submitContribution(payload, ip)));
+    const payload = input();
+    const results = await Promise.all(Array.from({ length: 8 }, () => submitContribution(payload)));
     expect(results.every((result) => result.ok)).toBe(true);
     const refs = results.flatMap((result) => result.ok ? [result.data.reference] : []);
     expect(new Set(refs).size).toBe(1);
     ids.push((await db.contribution.findUniqueOrThrow({ where: { idempotencyKey: payload.idempotencyKey } })).id);
-    expect(await db.loginAttempt.count({ where: { key: hashKey(`contrib|${ip}`) } })).toBe(1);
   });
   it("revue, informations, conversion concurrente unique et brouillon privé", async () => {
     const row = await received();
@@ -239,16 +235,15 @@ describeDb("contributions : PostgreSQL isolé", () => {
     resetEnvCache();
     scheduleContributionMail.mockClear();
     const email = `contrib-${suffix}@example.org`;
-    const ip = randomUUID(); ips.push(ip);
     const receiptKey = `contrib-mail:${createHmac("sha256", getEnv().AUTH_SECRET).update(email).digest("hex")}`;
     try {
       const payload = input({ submitterEmail: email });
-      const first = await submitContribution(payload, ip);
+      const first = await submitContribution(payload);
       if (!first.ok) throw new Error(first.error.message);
       const row = await db.contribution.findUniqueOrThrow({ where: { publicReference: first.data.reference } });
       ids.push(row.id);
-      expect(await submitContribution(payload, ip)).toEqual({ ok: true, data: { reference: row.publicReference, duplicate: true } });
-      await submitContribution(input({ submitterEmail: email, website: "https://spam.example" }), ip);
+      expect(await submitContribution(payload)).toEqual({ ok: true, data: { reference: row.publicReference, duplicate: true } });
+      await submitContribution(input({ submitterEmail: email, website: "https://spam.example" }));
       expect(scheduleContributionMail.mock.calls.map(([event]) => event.kind)).toEqual(["received", "new-for-admin"]);
 
       // Nouvelle contribution à la même adresse : l'équipe est notifiée, pas le visiteur.
