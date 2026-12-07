@@ -125,6 +125,25 @@ describeDb("contributions : PostgreSQL isolé", () => {
     expect(erased.idempotencyKey).toBeNull();
     expect(await db.contributionNote.count({ where: { contributionId: row.id } })).toBe(0);
   });
+  it("retrouve les dossiers de la dernière page quand la pagination dépasse la file", async () => {
+    const first = await received();
+    const second = await received();
+    for (const row of [first, second]) {
+      expect((await assignContribution(admin, row.id, { assigneeId: admin.id, expectedVersion: 1 })).ok).toBe(true);
+    }
+    const result = await listContributions(editor, { assignedTo: admin.id, page: 999999, pageSize: 1 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.error.message);
+    expect(result.data.page).toBe(2);
+    expect(result.data.totalPages).toBe(2);
+    expect(result.data.total).toBe(2);
+    expect(result.data.items).toHaveLength(1);
+    const expected = [first, second].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
+    expect(result.data.items[0]?.id).toBe(expected[1]?.id);
+    const empty = await listContributions(editor, { until: "2000-01-01", page: 999999 });
+    expect(empty.ok && empty.data.page).toBe(1);
+  });
+
   it("programme les e-mails après succès sans doublon, spam ni diffusion de notes", async () => {
     vi.stubEnv("APP_ENV", "test");
     vi.stubEnv("MAIL_ENABLED", "true");

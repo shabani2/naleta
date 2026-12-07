@@ -221,10 +221,23 @@ export async function listContributions(
     }),
     db.contribution.count({ where: { status: { in: ["RECEIVED", "IN_REVIEW"] } } }),
   ]);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const resolvedPage = Math.min(safePage, totalPages);
+  const resolvedItems = resolvedPage === safePage || total === 0 ? items : await db.contribution.findMany({
+    where,
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    skip: (resolvedPage - 1) * pageSize,
+    take: pageSize,
+    include: {
+      assignedTo: { select: { displayName: true } },
+      _count: { select: { notes: true } },
+      conversion: { select: { id: true } },
+    },
+  });
   return {
     ok: true,
     data: {
-      items: items.map((c) => ({
+      items: resolvedItems.map((c) => ({
         id: c.id,
         publicReference: c.publicReference,
         kind: c.kind,
@@ -237,9 +250,9 @@ export async function listContributions(
         updatedAt: c.updatedAt,
       })),
       total,
-      page: safePage,
+      page: resolvedPage,
       pageSize,
-      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      totalPages,
       pendingCount,
     },
   };

@@ -279,3 +279,13 @@ Pour toute décision modifiée : date, demande explicite ou hypothèse, alternat
 - Une erreur SQL ne doit pas être transformée en HTTP 404 sur les fiches vidéo
   ou leurs éditeurs. Les éditeurs réutilisent le résultat de requireStaff, qui
   vérifie déjà le compte, son rôle et sa version de session en base.
+
+## Recette M4 — 7 décembre 2026
+
+- La file de contributions borne les pages aux résultats disponibles et signale
+  les filtres invalides. Le contact privé conserve ses messages de résultat hors
+  du panneau repliable. Aucun changement des permissions ou du modèle de données.
+- Les récits concrets restent explicitement imaginés, avec crédit IA sur les
+  deux illustrations. Aucune preuve de témoignage réel ou d'accord réel revendiquée.
+- Deux réserves de recette : réception des emails non vérifiée et confirmation
+  UI d'effacement non observée. Le module n'est pas déclaré validé.

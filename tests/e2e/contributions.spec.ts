@@ -8,8 +8,13 @@ async function login(page: Page, role: "ADMIN" | "EDITOR") {
   // Chaque acteur s’authentifie avec sa propre session de navigateur.
   await page.context().clearCookies();
   await page.goto("/connexion");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Afficher le mot de passe", exact: true }).click();
+  await expect(page.getByLabel("Mot de passe", { exact: true })).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Masquer le mot de passe", exact: true }).click();
   await page.getByLabel(/email/i).fill(email); await page.getByLabel("Mot de passe", { exact: true }).fill(password);
-  await page.getByRole("button", { name: /se connecter/i }).click(); await expect(page).toHaveURL(/\/admin/);
+  await page.getByRole("button", { name: /se connecter/i }).click({ noWaitAfter: true });
+  await expect(page).toHaveURL(/\/admin/, { timeout: 60_000 });
 }
 
 test("contribution anonyme → rédaction → conversion → publication → retrait", async ({ page, browser }) => {
@@ -86,7 +91,13 @@ test("contribution anonyme → rédaction → conversion → publication → ret
   expect(await sitemap.text()).not.toContain(publicUrl);
   await visitor.goto(searchUrl);
   await expect(visitor.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
-  await page.goto(contributionUrl); await page.getByRole("button", { name: "Archiver", exact: true }).click();
+  await page.goto(contributionUrl);
+  await page.getByText("Rectifier les coordonnées", { exact: true }).click();
+  await page.getByLabel("Email privé", { exact: true }).fill("contact-corrige@example.test");
+  await page.getByRole("button", { name: "Enregistrer les coordonnées", exact: true }).click();
+  await expect(page.getByText("Coordonnées enregistrées", { exact: true })).toBeVisible();
+  await expect(page.getByText("contact-corrige@example.test", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Archiver", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/contributions$/);
   await anonymous.close(); expect(errors).toEqual([]);
 });
@@ -112,6 +123,15 @@ test("formulaire : erreurs accessibles, saisie préservée et rendu responsive",
 
 test("anonyme : aucune lecture interne par identifiant direct", async ({ page }) => {
   await page.goto("/admin/contributions/inconnu"); await expect(page).toHaveURL(/\/connexion/);
+});
+
+test("file : pagination corrigée et filtre inconnu signalé", async ({ page }) => {
+  await login(page, "ADMIN");
+  await page.goto("/admin/contributions?page=999999&du=2099-01-01");
+  await expect(page.getByRole("main")).toContainText("page 1 sur 1");
+  await expect(page.getByRole("main")).toContainText("Aucune proposition pour ces filtres.");
+  await page.goto("/admin/contributions?statut=INCONNU");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Filtres invalides");
 });
 
 

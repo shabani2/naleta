@@ -42,9 +42,9 @@ export default async function AdminContributionsPage({
   const assignedTo = params.assigne || undefined;
   const unassigned = params.sansAssignation === "1" ? true : undefined;
   const requestedPage = Number(params.page ?? "1");
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1_000_000 ? requestedPage : 1;
+  const validPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1_000_000;
   const filters = {
-    page,
+    page: validPage ? requestedPage : 1,
     pageSize: 20,
     status,
     assignedTo,
@@ -53,9 +53,10 @@ export default async function AdminContributionsPage({
     until: params.au || undefined,
   };
   const validFilters = contributionFiltersSchema.safeParse(filters);
+  const invalidFilters = !validFilters.success || !validPage || Boolean(statutParam && !status);
   const result = await listContributions(user, validFilters.success ? validFilters.data : {});
   if (!result.ok) throw new Error(result.error.message);
-  const { items, total, totalPages, pendingCount } = result.data;
+  const { items, total, page, totalPages, pendingCount } = result.data;
   const staff = await db.user
     .findMany({
       where: { isActive: true, role: { in: ["ADMIN", "EDITOR"] } },
@@ -89,7 +90,7 @@ export default async function AdminContributionsPage({
         </p>
       </div>
 
-      {!validFilters.success && <Alert variant="destructive"><AlertDescription>Filtres invalides. Corrigez les dates ou la pagination.</AlertDescription></Alert>}
+      {invalidFilters && <Alert variant="destructive" role="alert"><AlertDescription>Filtres invalides. Corrigez le statut, les dates ou la pagination.</AlertDescription></Alert>}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
         <Link href={href({ statut: "", page: 1 })}>
           <Badge variant={!status ? "default" : "outline"}>Toutes</Badge>
@@ -188,7 +189,7 @@ export default async function AdminContributionsPage({
         </>
       ) : (
         <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground" role="status">
-          Aucune proposition ici : la file est vide pour ces filtres.
+          Aucune proposition pour ces filtres.
         </p>
       )}
       {totalPages > 1 && <Pagination aria-label="Pages des propositions"><PaginationContent>

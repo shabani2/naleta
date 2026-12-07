@@ -911,3 +911,44 @@ Les anciennes descriptions sont conservées pour la continuité.
   chargement de la miniature : description visible à 360/768/1440, sans
   débordement ni exception de page. Session Auth.js existante utilisée pour
   ces captures ; les formulaires de connexion avaient déjà été exercés.
+
+## Simulation M4 — 7 décembre 2026
+
+- Demande : dix cas concrets pour chacun des six volets Contributions.
+  Bilan : 60 cas distincts, 58 conformes et deux réserves, détaillés hors dépôt
+  dans le rapport de cette session. Aucune validation propriétaire déduite.
+- Dix récits aux titres éditoriaux concrets, personnages imaginés et mention
+  explicite dans le texte ; adresses réservées example.invalid. Cinq conversions
+  article et cinq portrait. Deux publications avec illustrations originales IA,
+  couture à Limete et Célestine à Kananga ; huit autres contenus en brouillon.
+- Trois corrections : pagination hors limites ramenée à la dernière page,
+  filtre de statut inconnu signalé, messages de rectification visibles hors
+  du panneau repliable. Régressions ajoutées en intégration et E2E.
+- Lint et types réussis ; 102 unitaires, 30 intégrations générales et huit
+  administration sur bases temporaires isolées ensuite supprimées. Nouvelle
+  régression pagination/filtre réussie sur desktop et mobile. Build Webpack
+  réussi dans une copie isolée ; la dernière modification du panneau de contact
+  est postérieure à cette copie et n'est pas couverte par ce build.
+- Responsive formulaire/dossier à 360/768/1440 sans débordement ; quatre analyses
+  axe sans violation A/AA automatisée. Deux pages publiées et images consultées.
+  Des reprises ont été nécessaires : sélecteurs, skeleton, activation React,
+  délais de compilation et erreur Manifest file is empty. Cache régénéré puis
+  app/DB redémarrées. L'erreur et les tentatives restent dans les preuves.
+- Persistance : empreintes des récits, relations, dossiers et 32 images identiques
+  après redémarrage Naleta. Dix articles, dix portraits et dix vidéos précédents
+  inchangés. Aucun volume supprimé. Neuf dossiers auxiliaires de sécurité retirés
+  par leurs identifiants exacts ; dix dossiers principaux conservés. Deux comptes
+  temporaires désactivés, sessions révoquées.
+- Réserve C10 : messages et routage vérifiés, sans envoi. Réception SMTP réelle,
+  SPF/DKIM/DMARC et boîte du fournisseur non vérifiés. MAIL_ENABLED=false.
+- Réserve F09 : rectification et archivage observés ; confirmation d'effacement
+  non observée dans le navigateur. Ne pas déclarer ce parcours UI conforme.
+- Le build isolé signale 27 fichiers hors outputFileTracingRoot du fait des
+  dépendances liées ; bundle standalone de cette copie non validé. Réserve globale
+  de schéma MediaUpload.uploaderId inchangée. Safari/iOS et performances non vérifiés.
+- Artefacts : C:/Users/bernard/.codex/visualizations/2026/12/07/01a24fe6-f280-7181-ba78-e45215f91777/naleta-m4/
+  rapport-module-4.md, resultats-module-4.json, récits, scripts, captures et prompts.
+  Images source : .tools/session-m4/illustrations/. Aucun push, déploiement ou M5.
+- Vérification manuelle : /apporter-mon-histoire ; /admin/contributions ; ouvrir
+  un dossier, rectifier puis archiver. Reprendre F09 sur un dossier imaginé dédié.
+  Application locale : http://localhost:3002. M4 reste soumis au propriétaire.
