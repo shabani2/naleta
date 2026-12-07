@@ -28,7 +28,7 @@ export async function enqueueContributionMail(
 
 function recipientFingerprint(email: string): string {
   const env = getEnv();
-  const routing = env.APP_ENV === "production" ? email : env.MAIL_TEST_RECIPIENT;
+  const routing = env.APP_ENV === "production" ? email : env.MAIL_RECIPIENT_OVERRIDE;
   return createHmac("sha256", env.AUTH_SECRET)
     .update(JSON.stringify(["naleta-editorial-reply", env.APP_ENV, email, routing]))
     .digest("hex");

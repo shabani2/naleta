@@ -21,7 +21,7 @@ const envSchema = z.object({
   MAIL_SMTP_PASSWORD: z.string().optional(),
   MAIL_REPLY_TO: z.union([z.email(), z.literal("")]).optional(),
   MAIL_ADMIN_TO: z.union([z.email(), z.literal("")]).optional(),
-  MAIL_TEST_RECIPIENT: z.union([z.email(), z.literal("")]).optional(),
+  MAIL_RECIPIENT_OVERRIDE: z.union([z.email(), z.literal("")]).optional(),
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   S3_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().default("auto"),
@@ -43,7 +43,12 @@ let cached: AppEnv | null = null;
 /** Variables d'environnement validées. Refuse les placeholders en production. */
 export function getEnv(): AppEnv {
   if (cached) return cached;
-  const parsed = envSchema.safeParse(process.env);
+  const raw = process.env;
+  // Preserve deployed Preview settings during migration. Production never uses either name.
+  const recipientOverride = raw["APP_ENV"] === "production"
+    ? undefined
+    : raw["MAIL_RECIPIENT_OVERRIDE"] || raw["MAIL_TEST_RECIPIENT"];
+  const parsed = envSchema.safeParse({ ...raw, MAIL_RECIPIENT_OVERRIDE: recipientOverride });
   if (!parsed.success) {
     throw new Error(
       `Configuration invalide : ${parsed.error.issues.map((i) => `${i.path.join(".")} — ${i.message}`).join("; ")}`,
@@ -56,8 +61,8 @@ export function getEnv(): AppEnv {
     if (!mail.MAIL_SMTP_USER || !mail.MAIL_SMTP_PASSWORD || !mail.MAIL_REPLY_TO || !mail.MAIL_ADMIN_TO) {
       throw new Error("Configuration SMTP incomplète.");
     }
-    if (mail.APP_ENV !== "production" && !mail.MAIL_TEST_RECIPIENT) {
-      throw new Error("MAIL_TEST_RECIPIENT requis hors production.");
+    if (mail.APP_ENV !== "production" && !mail.MAIL_RECIPIENT_OVERRIDE) {
+      throw new Error("MAIL_RECIPIENT_OVERRIDE requis hors production.");
     }
   }
   if (parsed.data.NODE_ENV === "production") {

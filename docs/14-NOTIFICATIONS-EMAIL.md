@@ -35,9 +35,12 @@ Une erreur SMTP est journalisée sans adresse ni contenu. L’état affiché dis
    politique DMARC plus stricte.
 3. En **Vercel Preview, branche staging uniquement**, ajouter les variables
    du modèle `.env.staging.example`. Utiliser une boîte d'envoi de test et
-   une adresse de recette contrôlée dans `MAIL_TEST_RECIPIENT` : tous les
+   une adresse de recette contrôlée dans `MAIL_RECIPIENT_OVERRIDE` : tous les
    messages, y compris ceux destinés à l'équipe, y sont redirigés et le sujet
-   porte le préfixe `[TEST]`. Enregistrer le mot de passe SMTP uniquement
+   porte le préfixe `[TEST]`. Si la préproduction utilise encore
+   `MAIL_TEST_RECIPIENT`, le réglage reste accepté : ajouter la même valeur
+   sous `MAIL_RECIPIENT_OVERRIDE`, redéployer et vérifier avant de retirer
+   l’ancien nom. La nouvelle valeur non vide prévaut. Enregistrer le mot de passe SMTP uniquement
    comme secret. Ne pas partager de mot de passe en chat, ni le committer.
 4. Hostinger Email : `MAIL_SMTP_HOST=smtp.hostinger.com`,
    `MAIL_SMTP_PORT=465` (TLS dès la connexion), ou `587` (STARTTLS
@@ -52,7 +55,9 @@ Une erreur SMTP est journalisée sans adresse ni contenu. L’état affiché dis
    en-têtes. Ne pas utiliser des adresses de visiteurs pour la recette.
 6. Configurer séparément le VPS de production (`APP_ENV=production`,
    `APP_URL=https://naleta.org`), avec son propre secret. Ne pas copier
-   `MAIL_TEST_RECIPIENT` ni les identifiants staging vers la production.
+   la redirection de préproduction ni ses identifiants vers la production. Avec
+   `APP_ENV=production`, les deux noms de la redirection sont ignorés. Les
+   réponses vont à l’adresse de la proposition, et les alertes à `MAIL_ADMIN_TO`.
    Pour désactiver les envois : `MAIL_ENABLED=false`, puis redéployer.
 
 Sources : [paramètres SMTP Hostinger](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/),

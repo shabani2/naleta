@@ -52,7 +52,7 @@ export default async function ContributionDetailPage({
         categories={categories}
         isAdmin={user.role === "ADMIN"}
         mailEnabled={env.MAIL_ENABLED}
-        testRecipient={env.APP_ENV !== "production" ? env.MAIL_TEST_RECIPIENT || null : null}
+        testRecipient={env.APP_ENV !== "production" ? env.MAIL_RECIPIENT_OVERRIDE || null : null}
       />
     </div>
   );

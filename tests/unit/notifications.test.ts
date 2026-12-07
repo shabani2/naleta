@@ -17,7 +17,7 @@ const production = {
   MAIL_SMTP_PASSWORD: "unit-only",
   MAIL_ADMIN_TO: "editorial@naleta.org",
   MAIL_REPLY_TO: "editorial@naleta.org",
-  MAIL_TEST_RECIPIENT: undefined,
+  MAIL_RECIPIENT_OVERRIDE: undefined,
 } satisfies MailSettings;
 const receipt = { kind: "received", reference: "NL-EXAMPLE1", email: "contributor@example.test" } as const;
 
@@ -33,14 +33,21 @@ describe("e-mails de contribution", () => {
   });
 
   it("redirige toutes les notifications de staging et ne divulgue pas le destinataire d'origine", () => {
-    const staging = { ...production, APP_ENV: "staging", MAIL_TEST_RECIPIENT: "qa@example.test" } as const;
+    const staging = { ...production, APP_ENV: "staging", MAIL_RECIPIENT_OVERRIDE: "qa@example.test" } as const;
     for (const kind of ["received", "needs-info", "accepted", "rejected"] as const) {
       const message = contributionMessage(staging, { ...receipt, kind });
       expect(message).toMatchObject({ to: { address: "qa@example.test" }, replyTo: { address: "qa@example.test" } });
       expect(message?.subject).toMatch(/^\[TEST\]/);
       expect(JSON.stringify(message)).not.toContain(receipt.email);
     }
-    expect(contributionMessage({ ...staging, MAIL_TEST_RECIPIENT: undefined }, receipt)).toBeNull();
+    expect(contributionMessage({ ...staging, MAIL_RECIPIENT_OVERRIDE: undefined }, receipt)).toBeNull();
+  });
+
+  it("livre la réponse au contributeur en production même si une redirection est fournie", () => {
+    const event = { ...receipt, kind: "editorial-reply", body: "Merci pour les précisions." } as const;
+    const message = contributionMessage({ ...production, MAIL_RECIPIENT_OVERRIDE: "qa@example.test" }, event);
+    expect(message).toMatchObject({ to: { address: receipt.email }, from: { address: production.MAIL_SMTP_USER } });
+    expect(message?.subject).not.toContain("[TEST]");
   });
 
   it("réserve le lien du dossier aux notifications internes", () => {
@@ -51,7 +58,7 @@ describe("e-mails de contribution", () => {
   });
 
   it("prépare le texte éditorial et limite sa remise à la boîte de recette hors production", async () => {
-    const staging = { ...production, APP_ENV: "staging", MAIL_TEST_RECIPIENT: "qa@example.test" } as const;
+    const staging = { ...production, APP_ENV: "staging", MAIL_RECIPIENT_OVERRIDE: "qa@example.test" } as const;
     const message = { ...receipt, kind: "editorial-reply", body: "Pouvez-vous préciser la période du récit ?" } as const;
     const rendered = contributionMessage(staging, message);
     expect(rendered).toMatchObject({
@@ -84,7 +91,7 @@ describe("e-mails de contribution", () => {
   });
 
   it("échappe les caractères éditoriaux et réserve le bouton du dossier aux messages internes", () => {
-    const staging = { ...production, APP_ENV: "staging", MAIL_TEST_RECIPIENT: "qa@example.test" } as const;
+    const staging = { ...production, APP_ENV: "staging", MAIL_RECIPIENT_OVERRIDE: "qa@example.test" } as const;
     const event = { ...receipt, kind: "editorial-reply", body: "Le titre <à confirmer> & l’heure.\nPouvez-vous préciser ?", reference: "NL-<ABC>" } as const;
     const visitor = contributionMessage(staging, event);
     expect(visitor?.html).toContain("Le titre &lt;à confirmer&gt; &amp; l’heure.<br>Pouvez-vous préciser ?");

@@ -6,7 +6,7 @@ import { NALETA_EMAIL_LOGO_CID, NALETA_EMAIL_LOGO_JPEG } from "./email-logo";
 
 export type MailSettings = Pick<AppEnv,
   "APP_ENV" | "APP_URL" | "MAIL_ENABLED" | "MAIL_SMTP_HOST" | "MAIL_SMTP_PORT" |
-  "MAIL_SMTP_USER" | "MAIL_SMTP_PASSWORD" | "MAIL_REPLY_TO" | "MAIL_ADMIN_TO" | "MAIL_TEST_RECIPIENT"
+  "MAIL_SMTP_USER" | "MAIL_SMTP_PASSWORD" | "MAIL_REPLY_TO" | "MAIL_ADMIN_TO" | "MAIL_RECIPIENT_OVERRIDE"
 >;
 
 type ContributorEvent = "received" | "needs-info" | "accepted" | "rejected";
@@ -25,7 +25,7 @@ const contributorCopy = {
 export function contributionMessage(env: MailSettings, event: ContributionMail) {
   if (!env.MAIL_ENABLED || !event.email || !env.MAIL_SMTP_USER || !env.MAIL_REPLY_TO) return null;
   // Un environnement non productif ne peut jamais contacter l'adresse métier.
-  const to = env.APP_ENV === "production" ? event.email : env.MAIL_TEST_RECIPIENT;
+  const to = env.APP_ENV === "production" ? event.email : env.MAIL_RECIPIENT_OVERRIDE;
   if (!to) return null;
   let subject: string;
   let body: string;
