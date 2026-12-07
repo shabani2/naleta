@@ -261,6 +261,14 @@ describeDb("contributions : PostgreSQL isolé", () => {
       expect(JSON.stringify(scheduleContributionMail.mock.calls)).not.toContain("Motif privé");
       const tickets = await db.contributionMailOutbox.findMany({ where: { contributionId: row.id } });
       expect(tickets.map(({ kind }) => kind).sort()).toEqual(["assigned", "needs-info", "new-for-admin", "received", "rejected"]);
+      const adminAlert = tickets.find(({ kind }) => kind === "new-for-admin");
+      if (!adminAlert) throw new Error("Alerte équipe absente de la file");
+      sendContributionMail.mockReset();
+      await deliverContributionMail(adminAlert.id);
+      expect(sendContributionMail).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+        kind: "new-for-admin", id: row.id, reference: row.publicReference,
+        email: "editorial@example.org", submitterEmail: email,
+      });
       const receipt = tickets.find(({ kind }) => kind === "received");
       if (!receipt) throw new Error("Accusé absent de la file");
       sendContributionMail.mockReset();
