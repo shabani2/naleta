@@ -151,11 +151,11 @@ export async function uploadCoverImage(
  * couverture d'article/portrait, miniature de vidéo, ou image inline
  * dans le corps d'un article ou portrait publié.
  */
-export async function isMediaPublic(mediaId: string): Promise<boolean> {
+export async function isMediaPublic(mediaId: string, client: Prisma.TransactionClient = db): Promise<boolean> {
   const now = new Date();
   const published = { status: "PUBLISHED", publishedAt: { lte: now } } as const;
   // Un seul aller-retour SQL évite cinq requêtes concurrentes par image.
-  const visible = await db.mediaAsset.findFirst({
+  const visible = await client.mediaAsset.findFirst({
     where: { id: mediaId, OR: [
       { articles: { some: published } },
       { portraitCovers: { some: published } },

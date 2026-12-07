@@ -64,6 +64,7 @@ model Category {
 }
 
 model MediaAsset {
+  comments VisitorComment[]
   id         String   @id
   storageKey String   @unique
   originalFilename String? @db.VarChar(180)
@@ -102,6 +103,7 @@ model MediaUpload {
 }
 
 model Article {
+  comments VisitorComment[]
   id               String        @id
   title            String
   slug             String        @unique
@@ -138,6 +140,7 @@ model Article {
 }
 
 model Portrait {
+  comments VisitorComment[]
   id                     String          @id
   fullName               String
   slug                   String          @unique
@@ -193,6 +196,7 @@ model ArticlePortrait {
 }
 
 model Video {
+  comments VisitorComment[]
   id                String        @id
   title             String
   slug              String        @unique
@@ -283,6 +287,9 @@ model ContributionMailOutbox {
   contribution   Contribution @relation(fields: [contributionId], references: [id], onDelete: Cascade)
   kind           String
   recipientUserId String?
+  editorialBody String? @db.Text
+  createdAt DateTime @default(now())
+  recipientEmailFingerprint String?
   attempts       Int          @default(0)
   availableAt    DateTime     @default(now())
   finishedAt     DateTime?
@@ -397,4 +404,42 @@ model SiteSettings {
   legalApproved Boolean @default(false)
   version Int @default(1)
   updatedAt DateTime @updatedAt
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model VisitorComment {
+  id          String        @id
+  displayName String        @db.VarChar(60)
+  body        String        @db.VarChar(1500)
+  status      CommentStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  moderatedAt DateTime?
+  articleId   String?
+  article     Article?      @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  portraitId  String?
+  portrait    Portrait?     @relation(fields: [portraitId], references: [id], onDelete: Cascade)
+  videoId     String?
+  video       Video?        @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  mediaId     String?
+  media       MediaAsset?   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([articleId, status, createdAt])
+  @@index([portraitId, status, createdAt])
+  @@index([videoId, status, createdAt])
+  @@index([mediaId, status, createdAt])
+}
+
+model VisitorCommentAttempt {
+  id         String   @id
+  originHash String
+  createdAt  DateTime @default(now())
+
+  @@index([originHash, createdAt])
+  @@index([createdAt])
 }

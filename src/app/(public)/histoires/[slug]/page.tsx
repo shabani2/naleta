@@ -1,3 +1,4 @@
+import { CommentSection, PhotoCommentsLink } from "@/features/comments/comment-section";
 import { RelatedContent } from "@/features/search/related-content";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -107,16 +108,15 @@ export default async function ArticlePage({
               fetchPriority="high"
             />
           </span>
-          {article.coverMedia?.credit && (
-            <figcaption className="mt-2 text-right text-xs text-muted-foreground">
-              {article.coverMedia.credit}
-            </figcaption>
-          )}
+          <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <PhotoCommentsLink mediaId={article.coverMediaId} />
+            {article.coverMedia?.credit && <span>{article.coverMedia.credit}</span>}
+          </figcaption>
         </figure>
       )}
 
       <div className="mx-auto mt-8 max-w-[44rem]">
-        <ArticleBody doc={article.bodyJson as unknown as TipTapDoc} />
+        <ArticleBody doc={article.bodyJson as unknown as TipTapDoc} allowPhotoComments />
         <div className="mt-10 flex items-center justify-between border-t pt-6">
           <ShareButton title={article.title} />
           <Link href="/histoires" className="text-sm font-medium text-primary hover:underline">
@@ -127,6 +127,7 @@ export default async function ArticlePage({
 
 
 
+      <CommentSection target={{ kind: "article", id: article.id }} />
       <RelatedContent type="article" id={article.id} />
 
       <script

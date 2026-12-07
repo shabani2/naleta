@@ -48,6 +48,12 @@ test("contribution anonyme → rédaction → conversion → publication → ret
   const contributionUrl = page.url();
   await page.getByRole("button", { name: /examiner|commencer/i }).click();
   await expect(page.getByText("En examen", { exact: true })).toBeVisible();
+  const replySection = page.getByRole("region", { name: "Répondre au contributeur" });
+  await expect(replySection).toBeVisible();
+  if (process.env["MAIL_ENABLED"] !== "true") {
+    await expect(replySection).toContainText("L’envoi d’e-mails est désactivé");
+    await expect(replySection.getByRole("button", { name: "Prévisualiser l’e-mail" })).toHaveCount(0);
+  }
   await page.getByRole("button", { name: "Accepter", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Convertir en brouillon" })).toBeVisible();
   await page.getByLabel("Rubrique", { exact: false }).selectOption({ label: "Démo recette" });

@@ -9,6 +9,7 @@ import { getSessionUser } from "@/lib/session";
 import { getEnv } from "@/lib/env";
 import { contributionClientIp } from "./request";
 import { submitContributionSchema } from "./schemas";
+import { postContributionReply } from "./replies";
 import {
   acceptContribution,
   addContributionNote,
@@ -216,4 +217,18 @@ export async function eraseContributionAction(id: string, expectedVersion: numbe
   revalidatePath(`/admin/contributions/${id}`);
   revalidateContributionPaths();
   return {};
+}
+
+export async function postContributionReplyAction(_state: ActionState, formData: FormData): Promise<ActionState & { replyId?: string }> {
+  const user = await getSessionUser();
+  if (!user) return { error: "Connexion expirée. Reconnectez-vous." };
+  const id = formString(formData, "id");
+  const result = await postContributionReply(user, id, {
+    body: formString(formData, "body"),
+    confirmed: formData.get("confirmed") === "on",
+    expectedVersion: formString(formData, "expectedVersion"),
+  });
+  if (!result.ok) return toState(result);
+  revalidatePath(`/admin/contributions/${id}`);
+  return { replyId: result.data.id };
 }

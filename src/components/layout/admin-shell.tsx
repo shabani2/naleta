@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { BrandLogo } from "./brand-logo";
 import { useState } from "react";
-import { LayoutDashboard, FileText, Clapperboard, Images, Inbox, FolderOpen, LogOut, Menu, Newspaper, Users, Settings, ShieldCheck, KeyRound } from "lucide-react";
+import { LayoutDashboard, FileText, Clapperboard, Images, Inbox, FolderOpen, LogOut, Menu, Newspaper, Users, Settings, ShieldCheck, KeyRound, MessageSquare } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ const NAV = [
   { href: "/admin/videos", label: "Vidéos", icon: Clapperboard, adminOnly: false },
   { href: "/admin/medias", label: "Médias", icon: Images, adminOnly: false },
   { href: "/admin/contributions", label: "Contributions", icon: Inbox, adminOnly: false },
+  { href: "/admin/commentaires", label: "Commentaires", icon: MessageSquare, adminOnly: false },
   { href: "/admin/categories", label: "Catégories", icon: FolderOpen, adminOnly: true },
   { href: "/admin/utilisateurs", label: "Comptes internes", icon: KeyRound, adminOnly: true },
   { href: "/admin/audit", label: "Journal d’audit", icon: ShieldCheck, adminOnly: true },

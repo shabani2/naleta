@@ -25,6 +25,7 @@ import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { ContributionContact } from "./contact-client";
+import { ContributionReplies } from "./replies-client";
 import { STATUS_LABEL } from "@/features/contributions/schemas";
 import {
   eraseContributionAction,
@@ -58,6 +59,7 @@ interface ContributionDto {
   resolutionReason: string | null;
   version: number;
   createdAt: Date | string;
+  editorialReplies: { id: string; body: string | null; createdAt: Date | string; finishedAt: Date | string | null; outcome: string | null }[];
   notes: { id: string; note: string; createdAt: Date | string; author: { displayName: string } }[];
   conversion: {
     target: "article" | "portrait";
@@ -86,11 +88,15 @@ export function ContributionDetail({
   staff,
   categories,
   isAdmin,
+  mailEnabled,
+  testRecipient,
 }: {
   contribution: ContributionDto;
   staff: { id: string; displayName: string; role: string }[];
   categories: { id: string; name: string }[];
   isAdmin: boolean;
+  mailEnabled: boolean;
+  testRecipient: string | null;
 }): React.JSX.Element {
   const router = useRouter();
   const version = contribution.version;
@@ -239,9 +245,9 @@ export function ContributionDetail({
 
       <Dialog open={reasonFor !== null} onOpenChange={(open) => { if (!open) { setReasonFor(null); setReason(""); } }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Motif interne</DialogTitle><DialogDescription>Ce motif reste réservé à l’équipe éditoriale.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Motif interne</DialogTitle><DialogDescription>Ce motif reste réservé à l’équipe éditoriale. Pour contacter le contributeur par e-mail, utilisez « Répondre au contributeur ».</DialogDescription></DialogHeader>
           <Label htmlFor="contrib-reason">
-            {reasonFor === "info" ? "Précisions demandées (interne, traité hors plateforme) *" : "Motif du rejet (interne, jamais publié) *"}
+            {reasonFor === "info" ? "Précisions demandées (motif interne) *" : "Motif du rejet (interne, jamais publié) *"}
           </Label>
           <Textarea
             id="contrib-reason"
@@ -292,6 +298,16 @@ export function ContributionDetail({
               {contribution.storyText}
             </div>
           </section>
+
+          <ContributionReplies
+            contributionId={contribution.id}
+            version={version}
+            recipient={contribution.submitterEmail}
+            archived={status === "ARCHIVED"}
+            mailEnabled={mailEnabled}
+            testRecipient={testRecipient}
+            replies={contribution.editorialReplies}
+          />
 
           {contribution.status === "ACCEPTED" && !contribution.conversion && (
             <section aria-label="Convertir en brouillon" className="rounded-xl border bg-card p-5 md:p-6">
@@ -506,7 +522,7 @@ export function ContributionDetail({
             {isAdmin && contribution.submitterEmail && <ContributionContact id={contribution.id} version={version} name={contribution.submitterName} email={contribution.submitterEmail} />}
             {isAdmin && status === "ARCHIVED" && contribution.submitterEmail && <AlertDialog>
               <AlertDialogTrigger asChild><Button variant="destructive" disabled={pending}>Effacer les données privées</Button></AlertDialogTrigger>
-              <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Effacer ce dossier privé ?</AlertDialogTitle><AlertDialogDescription>Le récit reçu, les coordonnées et les notes seront effacés. Les contenus éditoriaux restent conservés.</AlertDialogDescription></AlertDialogHeader>
+              <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Effacer ce dossier privé ?</AlertDialogTitle><AlertDialogDescription>Le récit reçu, les coordonnées, l’historique des réponses et les notes seront effacés. Les e-mails déjà remis ne peuvent pas être rappelés. Les contenus éditoriaux restent conservés.</AlertDialogDescription></AlertDialogHeader>
                 <AlertDialogFooter><AlertDialogCancel>Annuler</AlertDialogCancel><AlertDialogAction onClick={() => void run(eraseContributionAction)}>Effacer les données</AlertDialogAction></AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>}

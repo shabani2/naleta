@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import Link from "next/link";
 import type { TipTapDoc, TipTapNode } from "@/features/articles/tiptap";
 import { isSafeHref } from "@/features/articles/tiptap";
 import { cn } from "@/lib/utils";
@@ -36,8 +37,8 @@ function renderMark(
   return children;
 }
 
-function renderNode(node: TipTapNode, key: string): React.ReactNode {
-  const children = node.content?.map((child, index) => renderNode(child, `${key}-${index}`));
+function renderNode(node: TipTapNode, key: string, allowPhotoComments: boolean): React.ReactNode {
+  const children = node.content?.map((child, index) => renderNode(child, `${key}-${index}`, allowPhotoComments));
   switch (node.type) {
     case "text":
       return <Fragment key={key}>{renderMark(key, node, node.text ?? "")}</Fragment>;
@@ -91,13 +92,13 @@ function renderNode(node: TipTapNode, key: string): React.ReactNode {
     case "hardBreak":
       return <br key={key} />;
     case "image":
-      return renderInlineImage(node, key);
+      return renderInlineImage(node, key, allowPhotoComments);
     default:
       return null;
   }
 }
 
-function renderInlineImage(node: TipTapNode, key: string): React.ReactNode {
+function renderInlineImage(node: TipTapNode, key: string, allowPhotoComments: boolean): React.ReactNode {
   const assetId = (node.attrs as { assetId?: unknown } | undefined)?.assetId;
   const alt = (node.attrs as { alt?: unknown } | undefined)?.alt;
   if (typeof assetId !== "string" || assetId.length === 0 || typeof alt !== "string") {
@@ -114,15 +115,22 @@ function renderInlineImage(node: TipTapNode, key: string): React.ReactNode {
           className="h-auto w-full object-cover"
         />
       </span>
+      {allowPhotoComments && (
+        <figcaption className="mt-2">
+          <Link href={`/photos/${encodeURIComponent(assetId)}#commentaires`} className="text-sm font-medium text-primary underline underline-offset-2">
+            Commenter cette image
+          </Link>
+        </figcaption>
+      )}
     </figure>
   );
 }
 
 /** Rendu sûr du corps TipTap : aucun HTML injecté ne s'exécute. */
-export function ArticleBody({ doc, className }: { doc: TipTapDoc; className?: string }): React.JSX.Element {
+export function ArticleBody({ doc, className, allowPhotoComments = false }: { doc: TipTapDoc; className?: string; allowPhotoComments?: boolean }): React.JSX.Element {
   return (
     <div className={cn("prose-reading", className)}>
-      {doc.content?.map((node, index) => renderNode(node, `n${index}`)) ?? null}
+      {doc.content?.map((node, index) => renderNode(node, `n${index}`, allowPhotoComments)) ?? null}
     </div>
   );
 }

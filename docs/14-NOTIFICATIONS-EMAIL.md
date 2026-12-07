@@ -1,8 +1,6 @@
 # Notifications transactionnelles de Naleta Story
 
-La fonctionnalité est désactivée par défaut. Il n'y a ni newsletter, ni envoi
-aux simples visiteurs, ni reprise des anciennes contributions. Les e-mails
-concernent uniquement les nouvelles actions réussies.
+La fonctionnalité est désactivée par défaut. Il n'y a ni newsletter, ni envoi aux simples visiteurs, ni envoi rétroactif automatique. L’équipe peut répondre manuellement à une contribution existante depuis son dossier.
 
 | Action | Destinataire |
 | --- | --- |
@@ -10,16 +8,16 @@ concernent uniquement les nouvelles actions réussies.
 | Nouvelle attribution | Rédacteur ou administrateur actif attribué |
 | Demande de précisions, acceptation ou refus | Contributeur |
 | Note interne, archivage ou conversion en brouillon | Aucun |
+| Réponse rédigée et confirmée par l’équipe | Contributeur, via l’adresse privée du dossier |
 
-Les messages ne contiennent pas le récit, les notes ni les motifs internes.
+Les messages ne reprennent automatiquement ni le récit, ni les notes, ni les motifs internes.
 Le lien du dossier n'est envoyé qu'à l'équipe et reste derrière la connexion.
 Les réponses du contributeur vont à la boîte éditoriale. L'accusé est limité à
 un par heure et par adresse ; ce plafond ne bloque pas les soumissions.
 Un visiteur n'a pas besoin de compte et son adresse n'est pas vérifiée par le
 formulaire ; le message de confirmation ne contient donc que des éléments neutres.
 La réception du formulaire ou une décision reste validée si SMTP échoue.
-Pendant cette première version, une panne SMTP est journalisée sans adresse
-ni contenu et il n'y a pas de relance automatique.
+Une erreur SMTP est journalisée sans adresse ni contenu. L’état affiché distingue la mise en file, la remise au serveur et l’absence de confirmation ; il ne certifie pas la réception dans la boîte du destinataire. Voir [les réponses éditoriales](15-RETOURS-VISITEURS.md).
 
 ## Mise en service
 

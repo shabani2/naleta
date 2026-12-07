@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { db } from "@/lib/db";
+import { getEnv } from "@/lib/env";
 import { listActiveCategories } from "@/features/categories/service";
 import { getContributionById } from "@/features/contributions/service";
 import { getSessionUser, requireStaff } from "@/lib/session";
@@ -25,6 +26,7 @@ export default async function ContributionDetailPage({
   if (!session) notFound();
   const result = await getContributionById(user, id);
   if (!result || !result.ok) notFound();
+  const env = getEnv();
   const [staff, categories] = await Promise.all([
     db.user
       .findMany({
@@ -49,6 +51,8 @@ export default async function ContributionDetailPage({
         staff={staff}
         categories={categories}
         isAdmin={user.role === "ADMIN"}
+        mailEnabled={env.MAIL_ENABLED}
+        testRecipient={env.APP_ENV !== "production" ? env.MAIL_TEST_RECIPIENT || null : null}
       />
     </div>
   );

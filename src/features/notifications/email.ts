@@ -10,6 +10,7 @@ export type MailSettings = Pick<AppEnv,
 type ContributorEvent = "received" | "needs-info" | "accepted" | "rejected";
 export type ContributionMail =
   | { kind: ContributorEvent; reference: string; email: string }
+  | { kind: "editorial-reply"; reference: string; email: string; body: string }
   | { kind: "new-for-admin" | "assigned"; reference: string; id: string; email: string };
 
 const contributorCopy = {
@@ -29,6 +30,9 @@ export function contributionMessage(env: MailSettings, event: ContributionMail) 
   if ("id" in event) {
     subject = event.kind === "assigned" ? "Une contribution vous a été attribuée" : "Nouvelle proposition à examiner";
     body = `${subject}. Consultez le dossier dans l’espace éditorial :\n${new URL(`/admin/contributions/${encodeURIComponent(event.id)}`, env.APP_URL)}`;
+  } else if (event.kind === "editorial-reply") {
+    subject = "Réponse à votre proposition";
+    body = event.body;
   } else {
     [subject, body] = contributorCopy[event.kind];
   }
@@ -89,8 +93,22 @@ export async function verifyMailTransport(env: MailSettings): Promise<string> {
 
 export async function sendContributionMail(env: MailSettings, event: ContributionMail): Promise<void> {
   const message = contributionMessage(env, event);
-  if (!message) return;
+  if (!message) {
+    if (event.kind === "editorial-reply") throw new Error("Message indisponible");
+    return;
+  }
   const transport = createMailTransport(env);
-  if (!transport) return;
-  await transport.sendMail(message);
+  if (!transport) {
+    if (event.kind === "editorial-reply") throw new Error("Transport indisponible");
+    return;
+  }
+  try {
+    const payload = event.kind === "editorial-reply" ? { ...message, signal: AbortSignal.timeout(15_000) } : message;
+    const result = await transport.sendMail(payload);
+    if (event.kind === "editorial-reply" && result.accepted.length !== 1) {
+      throw new Error("Acceptation SMTP non confirmée");
+    }
+  } finally {
+    transport.close();
+  }
 }

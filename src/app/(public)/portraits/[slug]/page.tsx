@@ -1,3 +1,4 @@
+import { CommentSection, PhotoCommentsLink } from "@/features/comments/comment-section";
 import { RelatedContent } from "@/features/search/related-content";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -95,11 +96,10 @@ export default async function PortraitPage({
                   fetchPriority="high"
                 />
               </span>
-              {portrait.coverMedia?.credit && (
-                <figcaption className="mt-2 text-right text-sm text-muted-foreground">
-                  {portrait.coverMedia.credit}
-                </figcaption>
-              )}
+              <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+                <PhotoCommentsLink mediaId={portrait.coverMediaId} />
+                {portrait.coverMedia?.credit && <span>{portrait.coverMedia.credit}</span>}
+              </figcaption>
             </figure>
           ) : (
             <div
@@ -147,7 +147,7 @@ export default async function PortraitPage({
       <div className="mx-auto mt-10 max-w-[44rem]">
         <h2 className="font-display text-2xl font-bold tracking-tight">Son parcours</h2>
         <div className="mt-4">
-          <ArticleBody doc={portrait.bodyJson as unknown as TipTapDoc} />
+          <ArticleBody doc={portrait.bodyJson as unknown as TipTapDoc} allowPhotoComments />
         </div>
 
         {achievements.length > 0 && (
@@ -177,6 +177,7 @@ export default async function PortraitPage({
 
 
 
+      <CommentSection target={{ kind: "portrait", id: portrait.id }} />
       <RelatedContent type="portrait" id={portrait.id} />
 
       <script
