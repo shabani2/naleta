@@ -67,6 +67,39 @@ describe("e-mails de contribution", () => {
     await expect(sendContributionMail(staging, message)).rejects.toThrow("Acceptation SMTP non confirmée");
   });
 
+  it("compose un courriel HTML et texte avec le logo officiel embarqué sans ressource distante", () => {
+    const message = contributionMessage(production, receipt);
+    expect(message?.text).toContain("Merci pour votre contribution");
+    expect(message?.html).toContain('<html lang="fr">');
+    expect(message?.html).toContain("Naleta Story");
+    expect(message?.html).toContain("APPORTER MON HISTOIRE");
+    expect(message?.html).toContain("Proposition reçue");
+    expect(message?.html).toContain('src="cid:naleta-story-logo@brand.naleta"');
+    expect(message?.html).not.toMatch(/<img[^>]+src="https?:/i);
+    expect(message?.attachments).toHaveLength(1);
+    expect(message?.attachments[0]).toMatchObject({
+      contentType: "image/jpeg", contentDisposition: "inline", cid: "naleta-story-logo@brand.naleta",
+    });
+    expect(message?.attachments[0]?.content.subarray(0, 3)).toEqual(Buffer.from([255, 216, 255]));
+  });
+
+  it("échappe les caractères éditoriaux et réserve le bouton du dossier aux messages internes", () => {
+    const staging = { ...production, APP_ENV: "staging", MAIL_TEST_RECIPIENT: "qa@example.test" } as const;
+    const event = { ...receipt, kind: "editorial-reply", body: "Le titre <à confirmer> & l’heure.\nPouvez-vous préciser ?", reference: "NL-<ABC>" } as const;
+    const visitor = contributionMessage(staging, event);
+    expect(visitor?.html).toContain("Le titre &lt;à confirmer&gt; &amp; l’heure.<br>Pouvez-vous préciser ?");
+    expect(visitor?.html).toContain("NL-&lt;ABC&gt;");
+    expect(visitor?.html).toContain("Ce message n’a pas été envoyé au contributeur");
+    expect(visitor?.html).not.toContain(receipt.email);
+    expect(visitor?.html).not.toContain("Ouvrir le dossier éditorial");
+    expect(visitor?.text).toContain(event.body);
+    expect(visitor?.to.address).toBe("qa@example.test");
+    expect(visitor?.replyTo.address).toBe("qa@example.test");
+    const internal = contributionMessage(production, { kind: "assigned", id: "internal-123", reference: receipt.reference, email: "editor@example.test" });
+    expect(internal?.html).toContain('href="https://naleta.org/admin/contributions/internal-123"');
+    expect(internal?.html).toContain("Ouvrir le dossier éditorial");
+  });
+
   it("exige TLS sur les deux ports autorisés", async () => {
     await sendContributionMail(production, receipt);
     expect(createTransport).toHaveBeenLastCalledWith(expect.objectContaining({ port: 465, secure: true }));
