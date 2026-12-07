@@ -39,6 +39,11 @@ function formString(formData: FormData, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
+function formSkills(formData: FormData): string[] | undefined {
+  if (!formData.has("skills")) return undefined;
+  return formString(formData, "skills").split("\n").map((item) => item.trim()).filter(Boolean);
+}
+
 function formStrings(formData: FormData, key: string): string[] {
   return formData.getAll(key).map(String).filter((v) => v.length > 0);
 }
@@ -57,6 +62,7 @@ export async function createPortraitAction(_state: ActionState, formData: FormDa
     bioExcerpt: formString(formData, "bioExcerpt"),
     categoryId: formString(formData, "categoryId") || undefined,
     achievements,
+    skills: formSkills(formData),
   });
   if (!result.ok) return toState(result);
   revalidatePortraitPaths();
@@ -84,6 +90,7 @@ export async function updatePortraitAction(_state: ActionState, formData: FormDa
     bioExcerpt: formString(formData, "bioExcerpt") || undefined,
     categoryId: formData.has("categoryId") ? formString(formData, "categoryId") || null : undefined,
     achievements,
+    skills: formSkills(formData),
     coverMediaId: formData.has("coverMediaId") ? formString(formData, "coverMediaId") || null : undefined,
     coverAltText: formData.has("coverAltText") ? formString(formData, "coverAltText") : undefined,
     coverCredit: formData.has("coverCredit") ? formString(formData, "coverCredit") : undefined,

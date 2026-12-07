@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  portraitContactFieldsSchema, portraitContactSnapshot, portraitContactUpdateSchema,
+  isExampleContactEmail, isExampleContactUrl, portraitContactFieldsSchema, portraitContactSnapshot, portraitContactUpdateSchema,
   publicEmailHref, publicPortraitContact, publicTelephoneHref, readPortraitContact,
 } from "@/features/portraits/contact";
 
@@ -46,4 +46,11 @@ describe("coordonnées publiques des portraits", () => {
     expect(publicTelephoneHref("+243 (900) 000-000")).toBe("tel:+243900000000");
     expect(publicEmailHref("atelier+prise@example.com")).toBe("mailto:atelier%2Bprise@example.com");
   });
+  it("distingue les coordonnées d’exemple des véritables destinations", () => {
+    expect(isExampleContactEmail("atelier@example.com")).toBe(true);
+    expect(isExampleContactUrl("https://portfolio.example.org/atelier")).toBe(true);
+    expect(isExampleContactEmail("atelier@example.com.naleta.cd")).toBe(false);
+    expect(isExampleContactUrl("https://example.com.naleta.cd/atelier")).toBe(false);
+  });
+
 });

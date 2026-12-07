@@ -75,6 +75,10 @@ export function NewPortraitForm({ categories }: { categories: { id: string; name
         <Textarea id="bioExcerpt" name="bioExcerpt" required maxLength={300} placeholder="Présentation en une ou deux phrases." />
       </div>
       <div className="space-y-2">
+        <Label htmlFor="skills">Compétences (une par ligne, 8 maximum)</Label>
+        <Textarea id="skills" name="skills" rows={3} />
+      </div>
+      <div className="space-y-2">
         <Label htmlFor="achievements">Réalisations (une par ligne, 10 maximum)</Label>
         <Textarea id="achievements" name="achievements" rows={4} placeholder="Coopérative solaire à Goma&#10;Prix national de l'innovation 2025" />
       </div>

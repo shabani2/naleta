@@ -111,3 +111,17 @@ export function publicEmailHref(value: string): string {
   const at = value.lastIndexOf("@");
   return `mailto:${encodeURIComponent(value.slice(0, at))}@${value.slice(at + 1)}`;
 }
+
+function isReservedExampleDomain(value: string): boolean {
+  const host = value.toLowerCase();
+  return ["example.com", "example.org", "example.net"].some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
+export function isExampleContactEmail(email: string): boolean {
+  return isReservedExampleDomain(email.slice(email.lastIndexOf("@") + 1));
+}
+
+export function isExampleContactUrl(value: string): boolean {
+  try { return isReservedExampleDomain(new URL(value).hostname); }
+  catch { return false; }
+}

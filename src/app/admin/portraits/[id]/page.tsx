@@ -54,6 +54,7 @@ export default async function EditPortraitPage({
     locationLabel: portrait.locationLabel,
     province: portrait.province,
     bioExcerpt: portrait.bioExcerpt,
+    skills: portrait.skills,
     bodyJson: portrait.bodyJson,
     achievements: Array.isArray(portrait.achievements)
       ? (portrait.achievements as unknown[]).filter(

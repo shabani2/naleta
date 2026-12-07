@@ -125,6 +125,14 @@ export default async function PortraitPage({
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             {portrait.bioExcerpt}
           </p>
+          {portrait.skills.length > 0 && (
+            <section aria-labelledby="portrait-skills" className="mt-5">
+              <h2 id="portrait-skills" className="text-sm font-semibold">Compétences</h2>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {portrait.skills.map((skill) => <li key={skill}><Badge variant="secondary" className="whitespace-normal">{skill}</Badge></li>)}
+              </ul>
+            </section>
+          )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y py-3">
             <p className="text-sm text-muted-foreground">
               {portrait.author.displayName} ·{" "}
