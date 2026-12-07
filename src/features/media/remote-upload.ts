@@ -7,19 +7,22 @@ import { fail, type ServiceResult } from "@/lib/errors";
 import { signRawUpload, readStoredMedia, deleteStoredMedia } from "./storage";
 import { uploadCoverImage } from "./service";
 import { detectMime } from "./validation";
+import { IMAGE_INPUT_LABEL, IMAGE_INPUT_TYPES, MAX_UPLOAD_IMAGE_BYTES } from "./formats";
 
 export const remoteUploadSchema = z.object({
   originalFilename: z.string().max(180).optional(),
-  byteSize: z.number().int().min(1).max(5_242_880),
-  mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  byteSize: z.number().int().min(1).max(MAX_UPLOAD_IMAGE_BYTES),
+  mimeType: z.enum(IMAGE_INPUT_TYPES),
   altText: z.string().trim().max(250).optional(),
   credit: z.string().trim().max(250).optional(),
 }).strict();
 export async function beginRemoteUpload(user: SessionUser, raw: unknown): Promise<ServiceResult<{ driver: "local" } | { driver: "s3"; uploadId: string; url: string }>> {
   if (!can(user, "media.upload")) return { ok: false, error: fail("forbidden", "Accès refusé. Reconnectez-vous avec un compte autorisé.") };
   const parsed = remoteUploadSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: fail("validation", "Image invalide. Choisissez un JPEG, PNG ou WebP de 5 Mo maximum.") };
-  if (getEnv().STORAGE_DRIVER === "local") return { ok: true, data: { driver: "local" } };
+  if (!parsed.success) return { ok: false, error: fail("validation", `Image invalide. Choisissez un fichier ${IMAGE_INPUT_LABEL} de 5 Mo maximum.`) };
+  const env = getEnv();
+  if (parsed.data.byteSize > env.MAX_IMAGE_BYTES) return { ok: false, error: fail("payload_too_large", "L’image dépasse la limite de poids configurée.") };
+  if (env.STORAGE_DRIVER === "local") return { ok: true, data: { driver: "local" } };
   const ticket = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`media-upload:${user.id}`}))::text`;
     const count = await tx.mediaUpload.count({ where: { uploaderId: user.id, createdAt: { gt: new Date(Date.now() - 15 * 60000) } } });

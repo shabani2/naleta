@@ -1,5 +1,7 @@
 "use client";
 
+import { IMAGE_ACCEPT, IMAGE_INPUT_LABEL } from "@/features/media/formats";
+
 import { uploadMedia } from "@/features/media/upload-client";
 
 import Link from "next/link";
@@ -510,7 +512,7 @@ export function ArticleEditor({
                 className="aspect-video w-full rounded-md object-cover"
               />
             ) : (
-              <p className="text-sm text-muted-foreground">Aucune couverture : téléversez une image JPEG, PNG ou WebP (5 Mo maximum).</p>
+              <p className="text-sm text-muted-foreground">Aucune couverture : téléversez une image {IMAGE_INPUT_LABEL} (5 Mo maximum).</p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" disabled={!editable || uploading} asChild>
@@ -518,7 +520,7 @@ export function ArticleEditor({
                   {uploading ? "Envoi…" : "Choisir une image"}
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept={IMAGE_ACCEPT}
                     className="sr-only"
                     disabled={!editable || uploading}
                     onChange={(event) => {

@@ -121,10 +121,13 @@ origine, propriétaire, version de session, expiration, taille et format réel.
 Un ticket ne peut être finalisé qu’une fois ; quota 20 tickets par 15 minutes.
 Le traitement existant réencode les images et retire les métadonnées EXIF.
 
-L’entrée reste JPEG/PNG/WebP, 5 Mio maximum et 24 mégapixels. Les images
-normalisées destinées à Vercel sont limitées à 4 000 000 octets. Aucun nouveau
-format PDF/Word ni hébergement vidéo natif n’est ajouté par ce chantier.
-Le mot « documents » désigne ici les fichiers déjà pris en charge par le produit.
+Entrées : JPEG, PNG, WebP, AVIF, GIF, TIFF et BMP Windows non compressé
+(24/32 bits), dans la limite de 5 Mio et 24 mégapixels. Les formats animés
+ou multipages fournissent une couverture fixe (première image). HEIC, SVG,
+RAW et variantes BMP compressées ne sont pas acceptés. Les originaux sont
+contrôlés en quarantaine ; les nouvelles couvertures sont normalisées en
+WebP, sans métadonnées, et ajustées automatiquement à un maximum de 4 000 000
+octets. Les anciens JPEG, PNG et WebP restent lisibles.
 
 Les fichiers finaux restent privés. `/api/media/[id]` vérifie la publication ou
 les droits à chaque lecture et répond avec `private, no-store`. Aucun lien R2

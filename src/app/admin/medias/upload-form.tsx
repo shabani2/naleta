@@ -1,5 +1,7 @@
 "use client";
 
+import { IMAGE_ACCEPT, IMAGE_INPUT_LABEL } from "@/features/media/formats";
+
 import { uploadMedia } from "@/features/media/upload-client";
 
 import { useRouter } from "next/navigation";
@@ -48,7 +50,8 @@ export function MediaUploadForm(): React.JSX.Element {
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="media-file">Fichier *</Label>
-          <Input id="media-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required disabled={uploading} />
+          <Input id="media-file" name="file" type="file" accept={IMAGE_ACCEPT} aria-describedby="media-formats" required disabled={uploading} />
+          <p id="media-formats" className="text-xs text-muted-foreground">{IMAGE_INPUT_LABEL} · 5 Mo max. Une image fixe est extraite des fichiers animés.</p>
         </div>
         <div className="space-y-2">
           <Label htmlFor="media-alt">Texte alternatif</Label>

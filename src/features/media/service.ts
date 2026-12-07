@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import sharp, { type Metadata } from "sharp";
 import type { Prisma } from "@prisma/client";
 
 import { audit } from "@/lib/audit";
@@ -13,9 +12,8 @@ import { BodyValidationError, extractInlineMediaIds, type TipTapDoc } from "@/fe
 import { detectMime, mediaUrl, normalizeMediaFilename } from "./validation";
 import { putStoredMedia, readStoredMedia, deleteStoredMedia } from "./storage";
 
-const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
-// 24 mégapixels maximum (ex. 6000×4000).
-const MAX_PIXELS = 24_000_000;
+import { IMAGE_INPUT_LABEL } from "./formats";
+import { ImageNormalizationError, normalizeImage } from "./normalize-image";
 const MAX_UPLOADS_PER_DAY = 50;
 class UploadQuotaError extends Error {}
 
@@ -35,12 +33,6 @@ export interface MediaDto {
   altText: string | null;
   credit: string | null;
   url: string;
-}
-
-function extensionFor(mime: string): string {
-  if (mime === "image/png") return "png";
-  if (mime === "image/webp") return "webp";
-  return "jpg";
 }
 
 async function checkQuota(userId: string): Promise<boolean> {
@@ -77,44 +69,31 @@ export async function uploadCoverImage(
     };
   }
   const mime = detectMime(input.buffer);
-  if (!mime || !ALLOWED_MIME.has(mime)) {
+  if (!mime) {
     return {
       ok: false,
-      error: fail("validation", "Format refusé : JPEG, PNG ou WebP uniquement"),
+      error: fail("validation", `Format refusé : choisissez un fichier ${IMAGE_INPUT_LABEL}.`),
     };
   }
   if (!(await checkQuota(user.id))) {
     return { ok: false, error: fail("rate_limited", "Quota atteint : 50 images par jour maximum") };
   }
-  let pipeline = sharp(input.buffer, { failOn: "warning" });
-  let metadata: Metadata;
+  let normalized: Awaited<ReturnType<typeof normalizeImage>>;
   try {
-    metadata = await pipeline.metadata();
-  } catch {
-    return { ok: false, error: fail("validation", "Image illisible ou corrompue") };
-  }
-  const pixels = (metadata.width ?? 0) * (metadata.height ?? 0);
-  if (!metadata.width || !metadata.height || pixels > MAX_PIXELS || pixels === 0) {
-    return { ok: false, error: fail("validation", "Dimensions refusées : 24 mégapixels maximum") };
+    normalized = await normalizeImage(input.buffer, mime);
+  } catch (error) {
+    const reason = error instanceof ImageNormalizationError ? error.reason : "decode";
+    const message = reason === "dimensions"
+      ? "Dimensions refusées : 24 mégapixels maximum."
+      : reason === "size"
+        ? "L’image reste trop lourde après optimisation. Essayez une résolution plus petite."
+        : "Image illisible, corrompue ou variante non prise en charge.";
+    return { ok: false, error: fail("validation", message) };
   }
   const now = new Date();
-  const key = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID()}.${extensionFor(mime)}`;
-  let normalized: Buffer;
+  const key = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID()}.${normalized.extension}`;
   try {
-    pipeline = sharp(input.buffer, { failOn: "warning" }).rotate();
-    normalized =
-      mime === "image/png"
-        ? await pipeline.png({ compressionLevel: 9 }).toBuffer()
-        : mime === "image/webp"
-          ? await pipeline.webp({ quality: 82 }).toBuffer()
-          : await pipeline.jpeg({ quality: 82, mozjpeg: true }).toBuffer();
-  } catch {
-    return { ok: false, error: fail("validation", "Image illisible ou corrompue") };
-  }
-  const preview = await sharp(normalized).metadata().catch(() => null);
-  if (env.STORAGE_DRIVER === "s3" && normalized.length > 4_000_000) return { ok: false, error: fail("validation", "Image encore trop lourde. Réduisez ses dimensions.") };
-  try {
-    await putStoredMedia(key, normalized, mime);
+    await putStoredMedia(key, normalized.buffer, normalized.mimeType);
   } catch {
     return { ok: false, error: fail("internal", "Stockage indisponible : réessayez") };
   }
@@ -129,10 +108,10 @@ export async function uploadCoverImage(
           id: newId(),
           storageKey: key,
           originalFilename: normalizeMediaFilename(input.filename),
-          mimeType: mime,
-          byteSize: normalized.length,
-          width: preview?.width ?? null,
-          height: preview?.height ?? null,
+          mimeType: normalized.mimeType,
+          byteSize: normalized.buffer.length,
+          width: normalized.width,
+          height: normalized.height,
           altText: input.altText?.trim() || null,
           credit: input.credit?.trim() || null,
           uploaderId: user.id,
@@ -143,7 +122,7 @@ export async function uploadCoverImage(
         entityType: "MediaAsset",
         entityId: asset.id,
         actorId: user.id,
-        metadata: { mimeType: mime, byteSize: normalized.length },
+        metadata: { mimeType: normalized.mimeType, byteSize: normalized.buffer.length },
       });
       return asset;
     });
