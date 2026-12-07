@@ -556,3 +556,358 @@ Les anciennes descriptions sont conservées pour la continuité.
   restauration de cette seule référence. Aucun fichier ni historique réécrit,
   aucun push forcé. L’option curl `--output` est refusée par la CLI installée ;
   vérification binaire réalisée par lecture directe de sa sortie Node.js.
+
+## Nettoyage des environnements Docker — 4 décembre 2026
+
+- Demande explicite du propriétaire de conserver uniquement l’environnement
+  Naleta utilisé. Trois environnements étaient démarrés : développement sur
+  3001, recette M6 sur 3102 et restauration M6 sur 3103. Une base de test
+  arrêtée était également présente.
+- Suppression des projets temporaires `naleta-story-m6-smoke`,
+  `naleta-story-restore-m6` et `naleta-story-tests` : sept conteneurs et leurs
+  trois réseaux. Identités, labels de projet, dossier de travail et absence
+  de volumes partagés avec le projet principal contrôlés avant suppression.
+  Commandes : `docker inspect`, `docker stop`, `docker rm`, `docker network rm`.
+- Seul projet Naleta restant : `naleta-story`, avec `naleta-story-app-1`
+  sur 3001 et `naleta-story-db-1` sur 5433, tous deux sains. La base est une
+  dépendance nécessaire de l’application ; aucun regroupement artificiel
+  des deux services dans un conteneur unique.
+- Les 19 volumes Docker sont conservés, y compris ceux des anciennes recettes.
+  L’application principale et sa DB n’ont pas été redémarrées. Les 13 conteneurs
+  des autres projets conservent leurs identifiants, états et dates de démarrage.
+- Contrôles après nettoyage : santé SQL/stockage, accueil et recherche sur 3001
+  répondent HTTP 200 ; inventaire Docker sans autre projet Naleta. Rapports
+  locaux sans secrets : `.tools/verification/docker-cleanup-before.json` et
+  `.tools/verification/docker-cleanup-after.json`.
+- Aucun changement de code, dépendance ou migration. Lint, compilation et suites
+  applicatives non relancés pour cette opération d’exploitation. Guide complété
+  pour retirer les environnements temporaires après les recettes.
+
+## Nettoyage des images Docker — 6 décembre 2026
+
+- Demande explicite du propriétaire de supprimer les images redondantes.
+  Inventaire réel du contexte `desktop-linux` : 22 images distinctes,
+  24 entrées avec leurs étiquettes, six conteneurs Mavuno et 19 volumes.
+  Contrairement au dernier état du 4 décembre, aucun conteneur Naleta n’est
+  présent au début de cette intervention. Aucun redémarrage n’est effectué.
+- Suppression ciblée de cinq images sans référence par un conteneur, arrêté
+  ou actif : anciennes images app/migrate des recettes M6 et restauration
+  (`698576a0bfea`, `434f3ad987e9`), image `naleta-m6-migrate:receipt`
+  (`fe2a2629a08f`), ancienne image Naleta sans étiquette (`f446726a3960`)
+  et `public.ecr.aws/supabase/mailpit:v1.22.3` (`f7f7c31de4de`).
+  Mailpit reste disponible via l’image utilisée par Mavuno.
+- Les deux références smoke/restore de chaque image M6 partageaient le même
+  identifiant : elles représentaient des alias, pas deux copies physiques.
+  Leurs références sont toutes retirées. Une seule image applicative Naleta
+  reste présente : `naleta-story-app:latest` (`21e80d7d3777`). PostgreSQL
+  et Node sont conservés comme dépendances du Compose et du Dockerfile.
+- Les deux versions Redis sont utilisées par les services distincts `redis`
+  et `redis-cache` de Mavuno ; elles restent en place. Les variantes PostgreSQL
+  standard, PostGIS et Supabase ne sont pas considérées comme interchangeables.
+  Les autres composants Supabase ont des fonctions distinctes et sont conservés.
+- Commandes : `docker image ls -a`, `docker image inspect`,
+  `docker container inspect`, puis `docker image rm --no-prune` sur les seules
+  références vérifiées. Aucune suppression forcée, aucun prune global,
+  aucune suppression de conteneur, réseau, volume ou cache de construction.
+- Vérification finale réussie : 17 images et 17 entrées ; seules les cinq images
+  ciblées ont disparu. Identifiants, images, états, santé et dates de démarrage
+  des six conteneurs identiques ; les 19 volumes sont conservés.
+  `docker system df` compte 20,36 Go dans la catégorie images après 21,67 Go.
+  Des couches restent dans le cache de construction : ce relevé ne prouve pas
+  un gain physique équivalent sur le disque Windows.
+- Le premier appel a supprimé l’image app de recette, puis échoué lors de
+  l’écriture du journal PowerShell (`Tee-Object -LiteralPath -Append`).
+  Reprise après inventaire réel avec `Add-Content`, sans forcer de suppression.
+  Rapports sans secrets dans `.tools/verification/` :
+  `docker-images-cleanup-before-2026-12-06.json`,
+  `docker-images-cleanup-after-2026-12-06.json` et journal des suppressions.
+- Aucun changement applicatif, dépendance ou migration. Lint, build et tests
+  applicatifs non relancés ; smoke HTTP Docker Naleta non exécuté puisque ses
+  conteneurs étaient déjà absents. Les modifications de formulaires présentes
+  avant cette opération restent préservées. Aucun module suivant lancé.
+
+## Démarrage local Docker — 6 décembre 2026
+
+- Démarrage demandé par le propriétaire. Le port 3001 est déjà utilisé par
+  une autre application Node ; le port 3000 est également occupé. Aucun de
+  ces processus n’est arrêté. Naleta utilise désormais **http://localhost:3002**.
+  `APP_PORT`, `APP_URL` et `AUTH_URL` sont actualisés dans le seul `.env` local.
+- Conteneurs `naleta-story-app-1` et `naleta-story-db-1` créés avec les images
+  existantes, sans build. Volumes `naleta-story_pg_data` et
+  `naleta-story_media_data` réutilisés ; aucun seed ni compte créé.
+  Les dépendances du volume applicatif sont synchronisées avec le lockfile
+  via `pnpm install --frozen-lockfile`, puis le client Prisma est régénéré.
+- `docker compose up -d --no-build --wait --wait-timeout 120 app` : réussi.
+  App saine sur `127.0.0.1:3002`, PostgreSQL sain sur `127.0.0.1:5433`.
+  `prisma migrate status` : huit migrations, schéma à jour ; aucune migration
+  à appliquer au démarrage. Avertissements OpenSSL et pg déjà connus,
+  sans échec des commandes ou des contrôles HTTP.
+- Smoke HTTP : santé SQL/stockage, accueil, recherche et connexion répondent
+  HTTP 200 sur 3002. Rapport sans secrets :
+  `.tools/verification/docker-startup-http-2026-12-06.json`.
+  Les six conteneurs Mavuno gardent leurs identifiants, images, états et dates
+  de démarrage. Une seule image applicative Naleta reste présente, identifiant
+  `21e80d7d3777` ; aucune nouvelle image construite.
+- Aucun changement de code ou de dépendance déclarée. Suites applicatives,
+  lint et build non relancés pour ce démarrage ; vérifications Docker,
+  migrations et HTTP uniquement. Aucun module supplémentaire lancé.
+
+## Simulation concrète du module 1 — 6 décembre 2026
+
+- Demande propriétaire : dix cas par point du module 1, contenus concrets sans
+  les libellés « démo » ou « test », illustrations si nécessaires et création
+  d’un compte administrateur local avec un minimum de huit caractères.
+  La simulation reste sur Docker local, http://localhost:3002 ; aucune donnée
+  de cette session n’est envoyée au staging. Aucun identifiant ni secret de
+  connexion n’est ajouté aux sources, seeds ou fichiers versionnés.
+- Règle commune : 8 à 128 caractères pour création, réinitialisation,
+  changement personnel et bootstrap. Constantes dans `src/lib/password-policy.ts`,
+  validation serveur, attribut HTML et aide du formulaire cohérents. Bootstrap
+  staging et guides actualisés. La connexion continue d’accepter les secrets
+  existants ; hachage scrypt, quotas, sessions et permissions conservés.
+- Compte administrateur choisi créé uniquement dans la base locale, actif pour
+  la session. Les deux comptes auxiliaires générés pour les parcours de rôle
+  et de changement du mot de passe sont désactivés et leurs sessions révoquées.
+  Un compte rédacteur a changé son secret pour huit caractères et s’est reconnecté
+  depuis l’interface réelle. Les valeurs des secrets ne figurent pas dans ce journal.
+- Dix rubriques et dix récits publiés : artisanat, jardinage, transmission,
+  numérique, lecture, récoltes, mobilité, musique, compost et mémoire du quartier.
+  Création et publication via les services métier réels, validation et audit.
+  Trois illustrations originales générées par imagegen, copiées dans
+  `.tools/session-m1/illustrations/`, puis dix médias normalisés dans le stockage
+  local. Crédit visible indiquant la génération par IA ; chaque récit précise
+  qu’il s’agit d’une scène imaginée, sans revendiquer une enquête ou un témoignage réel.
+- Écart trouvé puis corrigé : le champ de mise en avant était enregistré mais
+  ignoré par l’accueil. La une sélectionne désormais une publication marquée,
+  avec repli sur la plus récente, sans dupliquer l’article dans les autres blocs.
+  Le navigateur confirme le titre choisi et l’absence de doublon.
+- Parcours supplémentaire dans l’éditeur : retrait, HTTP 404 anonyme,
+  réouverture, aperçu privé, enregistrement du corps et des réglages de couverture,
+  relecture et republication. Le récit reste finalement publié. Captures de
+  l’éditeur à 360/768/1440 px, sans débordement horizontal.
+- Résultats : dix cas site public, dix connexion, dix rédaction, dix circuit
+  éditorial, dix administration et dix socle technique. Les détails distinguent
+  les cas navigateur, services métier et outillage. Les cas de refus restent
+  des réussites lorsque l’application refuse bien l’action non autorisée.
+- Lint et TypeScript réussis après la correction de la une ; 89 vérifications
+  unitaires, 22 intégrations générales et 8 intégrations administration réussies.
+  Intégrations sur bases temporaires isolées, retirées après exécution.
+  Build final de production Webpack réussi dans une copie du projet dans `/tmp`,
+  sans construire une nouvelle image ni remplacer le serveur de développement.
+- Navigateur Edge : dix pages de récit et leurs images consultées ; identité des
+  pages, filtres, partage par repli presse-papiers, erreurs de connexion, rôles,
+  sitemap et HTTP 404 contrôlés. Aucune exception de page relevée. Contrôles
+  axe du détail article à 360/768/1440 : zéro violation WCAG A/AA sur le périmètre
+  automatisé. Accueil, liste et connexion sans débordement à ces trois largeurs.
+  Partage natif du système et Safari/iOS non vérifiés.
+- Réserve technique : les huit migrations sont appliquées mais `prisma migrate
+  diff --exit-code` renvoie 2 sur la clé étrangère `MediaUpload.uploaderId`.
+  La migration 0008 omet ON UPDATE (NO ACTION PostgreSQL), tandis que Prisma
+  attend son comportement implicite. Ce point préexistant du stockage distant
+  reste inchangé ; ne pas présenter la cohérence du schéma comme entièrement acquise.
+- Docker : la reprise a trouvé une erreur Turbopack sur le nouveau fichier de
+  politique du mot de passe, puis des rechargements répétés bloquant les formulaires.
+  `compose.yaml` utilise désormais `pnpm dev --webpack` en local. La documentation
+  Next installée confirme cette option. Serveur et DB de nouveau sains.
+- Redémarrage des seuls services Naleta : les empreintes SHA-256 des dix récits
+  et des dix images restent identiques ; les six conteneurs Mavuno restent inchangés.
+  Données et médias conservés. Aucun volume supprimé et une seule image applicative
+  Naleta conservée. Avertissements OpenSSL, pg et image LCP consignés, sans exception
+  navigateur ; aucune optimisation de performance revendiquée sur le serveur dev.
+- Les premiers échecs de pilotage ont été conservés : alerte Next vide sélectionnée
+  au lieu de l’alerte du formulaire, menu du compte non ouvert, deux boutons de
+  partage présents, formulaire de recherche global confondu avec un formulaire de
+  contact. Les sélecteurs ont été ajustés et les cas concernés relancés avec succès.
+  Deux essais de build isolé ont échoué sur la limite de racine Turbopack puis
+  l’oubli des fixtures importées ; copie complétée et build final réussi, sans
+  désactiver de vérification TypeScript.
+- Preuves détaillées hors du dépôt : dossier d’artefacts `naleta-m1` de cette
+  conversation (rapports JSON/Markdown, captures, prompts d’images et journaux).
+  Les modifications de formulaires déjà présentes avant cette session sont
+  préservées. Aucun commit, push ou déploiement externe. M1 reste à vérifier
+  par le propriétaire ; aucune validation client déduite et aucun module suivant lancé.
+
+### Bilan consolidé de la simulation M1
+
+- Rapport final : **60 cas exécutés, 59 conformes et une réserve de schéma (F06)**.
+  Dix cas distincts dans chacun des six groupes ; aucun échec fonctionnel restant.
+- Après redémarrage : santé, accueil, histoires, détail et connexion en HTTP 200.
+  Les dix récits et dix couvertures gardent leurs empreintes ; app/DB saines.
+- Rapport détaillé de cette conversation : `naleta-m1/rapport-module-1.md`,
+  avec résultat JSON, preuves de persistance et captures ; conservé hors du dépôt.
+
+## Simulation M2 — 6 et 7 décembre 2026
+
+- Périmètre demandé : dix cas pour chacun des six points du module Portraits.
+  Soixante cas distincts : fiches, rubrique publique, liaisons avec les histoires,
+  gestion éditoriale, visibilité sur le site et confidentialité. La recette
+  technique ne constitue pas une validation du propriétaire.
+- Dix portraits publiés dans la base locale, dix illustrations originales générées
+  et dix liaisons avec les histoires M1. Métiers et situations variés : numérique,
+  réparation, culture, lecture, musique, céramique, solaire, formation, mémoire
+  et couture. Cas sans réalisation, sans localisation et avec un long nom inclus.
+  Personnages imaginés, mention explicite dans les récits et crédits IA visibles.
+  Aucun contenu de repli ni compte par défaut ajouté en production.
+- Régression trouvée et corrigée : le défaut de liste vide du schéma effaçait les
+  réalisations lors d’une modification partielle. L’omission conserve désormais
+  les données ; `[]` reste une suppression explicite. Vérifications unitaires
+  et PostgreSQL ajoutées pour reproduire ce cas.
+- Suppression d’un brouillon référencé refusée sans effacer silencieusement les
+  liaisons. Contrôle et suppression transactionnels avec verrouillage de ligne ;
+  scénario d’intégration : refus, conservation du lien, déliaison puis suppression.
+- Accueil : priorité aux portraits mis en avant, sans doublon. Liste : dernière
+  page rechargée pour une pagination hors limites, indication pour filtre inconnu
+  et état vide plus direct. Crédit photo lisible, statuts des histoires liées en
+  français et action « Envoyer en relecture ».
+- Services métier et PostgreSQL réels pour 37 cas ; navigateur Edge/Playwright
+  pour 21 cas ; persistance et outillage pour deux cas. Les refus attendus sont
+  contrôlés : droits rédacteur/admin, autorisation de publication, contenus
+  privés, médias privés, lien non publié, version périmée et injection inerte.
+  Aucun mock de stockage, base ou permissions pour ces parcours.
+- Éditeur utilisé avec des sessions rédacteur et administrateur : retrait,
+  réouverture, aperçu, enregistrement du récit, réglages, liaisons et republication.
+  Vérification supplémentaire après les derniers libellés. Compte auxiliaire
+  désactivé et portrait privé créé pour les contrôles supprimé à la fin.
+- Lint et TypeScript réussis après les derniers changements ; 90 cas unitaires
+  dans 14 fichiers, 22 intégrations générales et 8 administration réussis sur
+  bases temporaires isolées. Build final `pnpm build --webpack` réussi dans une
+  copie isolée du conteneur, sans créer une nouvelle image applicative.
+- Huit migrations appliquées. Contrôle SQL ciblé : migration M2 présente, trois
+  clés étrangères de Portrait, deux clés étrangères et clé primaire composée
+  d’ArticlePortrait, index de recherche Portrait présent. La réserve préexistante
+  M1 sur `MediaUpload.uploaderId` reste inchangée ; aucun diff global vide revendiqué.
+- Rendu liste, détail et éditeur vérifié à 360/768/1440 px, images chargées et
+  sans débordement horizontal. Six analyses axe sur liste et détail : zéro
+  violation A/AA sur le périmètre automatisé. Aucune exception de page relevée.
+  Safari/iOS natif et performances de production non vérifiés.
+- Reprises documentées : les premières captures précédaient les images chargées ;
+  les dix images ont ensuite été décodées et les captures refaites. L’état vide
+  est un paragraphe, pas un titre. Le panneau mobile a pour nom accessible
+  « Navigation » via aria-labelledby ; correction du sélecteur et reprise tactile
+  après disponibilité du gestionnaire React. Ouverture, navigation et fermeture
+  confirmées. Les tentatives initiales restent dans les journaux.
+- Commandes de reprise : `docker compose restart app db`, puis
+  `docker compose up -d --no-build --wait --wait-timeout 120 app`. Comparaison
+  des contenus, liaisons et fichiers par SHA-256 avant/après ; aucun volume
+  supprimé et aucun autre projet redémarré.
+- Fichiers M2 modifiés : schémas et service portraits, accueil, liste/détail
+  publics, éditeur admin, vérifications unitaires/intégration/E2E portraits et
+  journaux du projet. Aucune dépendance ni migration ajoutée. Modifications
+  préexistantes des autres formulaires conservées ; aucun module suivant lancé.
+- Artefacts hors dépôt :
+  `C:/Users/bernard/.codex/visualizations/2026/12/06/01a24cda-c21e-79c1-88f3-85b455613392/naleta-m2/`.
+  Rapports JSON/Markdown, résultats par cas, commandes, captures, prompts exacts
+  et preuves de persistance y sont conservés. Originaux locaux dans
+  `.tools/session-m2/illustrations/`. Aucun secret ajouté aux sources ou rapports.
+- Vérification manuelle : ouvrir `/portraits`, filtrer puis lire Amani, Samuel
+  et Patrick ; suivre une histoire liée. Dans l’administration, modifier un
+  autre champ, vérifier les réalisations conservées, envoyer en relecture et
+  republier. Adresse locale : `http://localhost:3002`.
+- Bilan final : **60 cas exécutés, 60 conformes après correction et reprise**,
+  avec dix cas par groupe. Les empreintes avant/après redémarrage sont identiques,
+  les dix histoires M1 sont conservées, les comptes auxiliaires sont désactivés
+  et les autres conteneurs restent inchangés. App et DB saines, six routes en
+  HTTP 200, une seule image applicative Naleta et volumes conservés.
+- Rapport final : `naleta-m2/rapport-module-2.md` et résultat JSON correspondant
+  dans le dossier d’artefacts ci-dessus. Le module reste soumis à la revue du
+  propriétaire ; aucun commit, push ou déploiement distant effectué.
+
+## Simulation M3 — 7 décembre 2026
+
+- Instruction propriétaire : traiter chacun des six points du module Multimédia
+  avec dix cas concrets et préparer les images et liens vidéo nécessaires.
+  Périmètre : bibliothèque, images de récit, fiches vidéo, circuit éditorial,
+  consultation publique et sécurité/conservation. Pas de module suivant engagé.
+- Dix miniatures originales générées avec imagegen, copiées dans
+  `.tools/session-m3/illustrations/`, puis normalisées par le stockage réel.
+  Dix vidéos externes de TV5MONDE, Expertise France, FRANCE 24, Muziekpublique,
+  Mongabay, DW Afrique et Last Dreams Production, sans copie ni réhébergement.
+  Sources indiquées dans les fiches ; crédits distinguant l’illustration générée
+  du reportage. Aucun verbatim, durée ou transcription non vérifié inventé.
+- Les dix liens répondent à oEmbed. Neuf vidéos YouTube lues effectivement dans
+  Edge : progression du temps vidéo observée après action. La vidéo Vimeo reste
+  soumise à une réserve de lecture : protection Cloudflare du fournisseur dans
+  le navigateur automatisé. Le lien externe de repli est disponible. Ne pas
+  présenter le chargement d’une iframe comme preuve de lecture effective.
+- Bibliothèque : recherche du nom d’origine et non de la clé interne, pagination
+  visible, dernière page rechargée hors limites et état vide selon le filtre.
+  Migration additive `0009_media_filenames` appliquée localement ; noms
+  facultatifs et nettoyés, aucun fichier déplacé ou renommé. Anciennes images
+  toujours recherchables par description et crédit.
+- Corps multipart borné avant décodage, y compris sans Content-Length ; origine
+  vérifiée sur le parcours local. Quota par compte protégé contre deux envois
+  concurrents. Suppression sous verrou de ligne, contrôle des cinq références,
+  conflit rendu au lieu d’une exception en cas de suppression concurrente.
+  Procédure de reprise fichier précisée dans `11-EXPLOITATION.md`.
+- La visibilité d’une image utilise une seule requête SQL pour les couvertures,
+  miniatures et deux types de relation de récit. Les fichiers restent servis
+  `private, no-store`. Cela retire les cinq requêtes concurrentes par image
+  qui pouvaient saturer le pool pendant les parcours riches en médias.
+- Correction des images dans les deux éditeurs : l’aperçu dérive de l’assetId,
+  et la source null sérialisée par TipTap est traitée comme absente. Une source
+  externe reste rejetée ; le contrôle serveur exige toujours assetId et alt.
+  La requête réelle a révélé un second défaut : les attributs ProseMirror sans
+  prototype devenaient des références temporaires React (`$T`). Les trois
+  éditeurs convertissent le document en objets JSON ordinaires avant l’action
+  serveur. Deux régressions vérifient ce passage et le refus des liens dangereux.
+- Vidéos : miniature avant chargement du lecteur, mise en avant respectée à
+  l’accueil, pagination hors limites et filtre inconnu corrigés, statuts liés
+  traduits et action « Envoyer en relecture ». Métadonnées VideoObject complétées.
+  La miniature reste facultative selon D20 ; si elle existe, son alt est requis.
+  L’exigence contraire de la première recette a été annulée et reprise.
+- Noms accessibles du logo, cartes et bouton lecture alignés sur les textes
+  visibles. Les fiches vidéo et éditeurs ne transforment plus une erreur SQL
+  en faux 404. Les éditeurs gardent requireStaff et réutilisent son utilisateur
+  vérifié, sans lecture de session supplémentaire dans la même page.
+- Vérifications de code finales : lint, TypeScript et build Webpack réussis ;
+  98 cas unitaires dans 16 fichiers ; 28 intégrations générales et huit
+  administration sur bases temporaires isolées, retirées après exécution.
+  Trois vérifications S3 réelles réussies sur MinIO temporaire avec tmpfs ;
+  service retiré, image existante réutilisée, aucun volume ajouté. Inclut la
+  conservation du nom d’origine après finalisation du téléversement distant.
+- Neuf migrations appliquées. Contrôle SQL ciblé : trois clés étrangères Video,
+  quatre clés composées et huit clés étrangères de relation, deux colonnes
+  de nom facultatives. La réserve globale M1 sur `MediaUpload.uploaderId`
+  reste inchangée ; aucune absence globale de dérive revendiquée.
+- Reprises conservées : cache de développement incohérent après recompilation,
+  build interrompu par un redémarrage puis relancé, type de tableau d’octets
+  corrigé, formulaires attendus avant saisie, sélecteurs et captures repris.
+  Les échecs observés ont aussi révélé les défauts d’aperçu et de sauvegarde
+  des images de bibliothèque. Aucun test désactivé pour masquer ces erreurs.
+- Artefacts hors dépôt :
+  `C:/Users/bernard/.codex/visualizations/2026/12/06/01a24cda-c21e-79c1-88f3-85b455613392/naleta-m3/`.
+  Rapports par cas, liens vérifiés, lectures observées, prompts exacts, captures
+  et journaux de compilation y sont conservés. Adresse : `http://localhost:3002`.
+- Reprise finale des éditeurs confirmée : image insérée dans l’article et le
+  portrait, enregistrée, relue après rechargement et visible dans l’aperçu.
+  Vidéo : création via formulaire, retrait/réouverture, droits d’un rédacteur
+  réel, description, réglages, liaisons, relecture et republication. Aucune
+  exception de page durant cette reprise ; compte auxiliaire désactivé.
+- Six analyses axe finales sur liste/détail à 360/768/1440 : zéro violation
+  A/AA automatisée. Images décodées, clavier et navigation mobile vérifiés.
+  Contrôle supplémentaire des fichiers : 25 010 001 pixels refusés, EXIF retiré,
+  nom de fichier sans répertoire et clé opaque ; seul cadre temporaire supprimé.
+- Nettoyage ciblé des éléments de recette terminé avant la reprise Docker :
+  dix articles, dix portraits, dix vidéos et trente images. Textes des modules
+  précédents identiques ; aucun compte rédacteur auxiliaire actif. Les dix
+  illustrations M3 et les dix vidéos publiées restent disponibles.
+- Bilan final : **60 cas exécutés, 59 conformes et une réserve fournisseur
+  (E03, lecture Vimeo)**. Dix cas distincts dans chacun des six groupes ;
+  neuf lectures YouTube effectives et repli Vimeo contrôlé. Ne pas déclarer
+  le module entièrement validé ni déduire une validation du propriétaire.
+- Après redémarrage des seuls app/DB Naleta : empreintes des contenus, des
+  relations et des trente images identiques ; dix articles M1 et dix portraits
+  M2 conservés ; aucun compte auxiliaire actif. Volumes et autres conteneurs
+  inchangés, une seule image applicative Naleta. Sept routes en HTTP 200.
+- Rapport détaillé : `naleta-m3/rapport-module-3.md` et JSON correspondant dans
+  le dossier d’artefacts ci-dessus. Vérification manuelle : ouvrir `/videos`,
+  filtrer, charger un lecteur puis lancer sa lecture ; essayer le lien Vimeo
+  externe dans un navigateur habituel. Dans `/admin/medias`, rechercher un
+  nom, changer de page et vérifier le refus de suppression d’une image utilisée.
+  Dans un brouillon, insérer une image, enregistrer et rouvrir le récit.
+- Aucun commit, push, déploiement distant ou module 4 effectué. La réserve de
+  lecture externe et la réserve globale de schéma M1 restent documentées.
+- Captures finales de l’éditeur refaites après initialisation de TipTap et
+  chargement de la miniature : description visible à 360/768/1440, sans
+  débordement ni exception de page. Session Auth.js existante utilisée pour
+  ces captures ; les formulaires de connexion avaient déjà été exercés.

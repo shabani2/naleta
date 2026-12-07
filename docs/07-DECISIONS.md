@@ -203,3 +203,79 @@ Pour toute décision modifiée : date, demande explicite ou hypothèse, alternat
 - Bannière sans recadrage sur accueil et À propos. Partage global avec repli
   pour les contenus sans couverture ; aucune couverture réelle remplacée.
   Pas de nouveau service, module métier, migration ou déploiement VPS.
+
+## Simulation M1 et longueur des mots de passe — 6 décembre 2026
+
+- Instruction explicite du propriétaire : minimum de huit caractères au lieu
+  de quatorze. Maximum de 128 caractères conservé ; règle commune serveur,
+  interface et bootstrap, sans modification du hachage ou des quotas.
+- Le compte choisi et les récits de cette session sont créés uniquement sur la
+  base locale. Aucun compte par défaut en production, secret versionné ou seed
+  automatique. Les comptes auxiliaires sont désactivés à la fin des parcours.
+- Le propriétaire refuse les libellés « démo » et « test » dans les contenus
+  visibles. Les récits portent des titres éditoriaux concrets ; une phrase précise
+  leur caractère imaginé et les illustrations générées sont créditées.
+- La mise en avant de l’accueil doit être respectée : priorité à un article
+  publié marqué, repli sur le plus récent et absence de doublon dans la sélection.
+- En développement Docker Windows, Webpack remplace Turbopack pour corriger les
+  erreurs de détection de fichier et les rechargements observés. Ce choix ne
+  change pas la cible standalone ni les services de production.
+- La différence de clé étrangère du stockage distant (MediaUpload.uploaderId)
+  est signalée comme réserve préexistante ; aucune modification silencieuse de
+  la migration 0008 ou du périmètre d’un autre module pendant cette simulation.
+
+## Simulation M2 — 6 et 7 décembre 2026
+
+- Une modification partielle de portrait distingue un champ absent d’une liste
+  explicitement vide. Omettre les réalisations conserve leur valeur ; envoyer
+  `[]` les efface. Le défaut de création reste dans le service de création.
+- Un brouillon référencé ne peut pas être supprimé. La vérification et la
+  suppression partagent une transaction avec verrouillage de la ligne ; les
+  liaisons doivent être retirées explicitement. Les portraits déjà publiés
+  restent protégés même après réouverture en brouillon.
+- L’accueil donne priorité aux portraits publiés mis en avant, puis complète
+  avec les plus récents, sans doublon. Une pagination hors limites recharge
+  la dernière page ; un filtre inconnu reçoit une indication visible.
+- Les dix portraits et leurs dix illustrations sont des créations locales pour
+  cette simulation. Leur caractère imaginé et la génération des images sont
+  indiqués dans les récits et les crédits, sans utiliser les libellés refusés
+  par le propriétaire. Aucun compte talent n’est créé.
+- La simulation M2 ne vaut pas validation client. La réserve de schéma M1
+  reste documentée séparément ; aucun module suivant n’est engagé.
+
+## Simulation M3 — 7 décembre 2026
+
+- La bibliothèque conserve le nom d’origine comme métadonnée facultative,
+  nettoyée des répertoires et caractères de contrôle. Recherche sur nom,
+  description et crédit ; aucune recherche sur la clé de stockage. Migration
+  additive `0009_media_filenames`, sans déplacement des fichiers existants.
+- Les quotas d’images sont contrôlés sous verrou transactionnel par compte,
+  y compris lors de deux derniers envois concurrents. Le corps multipart est
+  borné avant décodage, même sans Content-Length. Le téléversement local vérifie
+  l’origine comme le parcours distant.
+- La suppression d’un média contrôle toutes les références sous verrou de
+  ligne et retourne un conflit compréhensible en cas de concurrence. La lecture
+  publique vérifie les cinq types de référence dans une seule requête SQL,
+  sans cache partagé, pour éviter cinq requêtes par image chargée.
+- Les images de récit restent définies par assetId et un texte alternatif.
+  L’éditeur déduit l’aperçu de cet identifiant. Une source `null` sérialisée par
+  TipTap signifie source absente ; toute URL externe reste refusée. La règle
+  vaut pour les éditeurs articles et portraits, sans modifier les médias M1/M2.
+- Les documents sont convertis en JSON ordinaire avant appel d’une action serveur.
+  Les attributs ProseMirror sans prototype étaient transmis comme références
+  temporaires React (`$T`), ce qui faisait perdre assetId. La conversion est
+  commune aux trois éditeurs ; la validation serveur du document reste appliquée.
+- Le caractère facultatif de la miniature vidéo, prévu par D20, est conservé.
+  Si une miniature est associée, son texte alternatif est requis à la publication.
+  La première recette l’avait exigée à tort ; règle et scénario ont été rectifiés.
+- La miniature locale apparaît avant le chargement du lecteur. Aucun autoplay,
+  aucune requête vers les fournisseurs avant action ; lien externe de repli.
+  La mise en avant est respectée sur l’accueil et la pagination hors limites
+  recharge la dernière page. Les noms accessibles reprennent les textes visibles.
+- Dix vidéos externes sont créditées à leurs éditeurs ; aucune vidéo de tiers
+  n’est présentée comme une production Naleta. Les dix illustrations générées
+  sont indépendantes des reportages. Aucun faux verbatim ou transcription inventée.
+  La lecture d’un fournisseur externe reste distincte du succès de l’application.
+- Une erreur SQL ne doit pas être transformée en HTTP 404 sur les fiches vidéo
+  ou leurs éditeurs. Les éditeurs réutilisent le résultat de requireStaff, qui
+  vérifie déjà le compte, son rôle et sa version de session en base.

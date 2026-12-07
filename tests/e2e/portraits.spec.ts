@@ -19,7 +19,7 @@ test.describe.configure({ mode: "serial" });
 async function loginAs(page: Page, email: string, password: string): Promise<void> {
   await page.goto("/connexion");
   await page.getByLabel(/email/i).fill(email);
-  await page.getByLabel(/mot de passe/i).fill(password);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: /se connecter/i }).click();
   await expect(page).toHaveURL(/\/admin/);
 }
@@ -56,8 +56,8 @@ test("admin : brouillon portrait → relecture → publication → lecture publi
   await page.getByRole("button", { name: /enregistrer les réglages/i }).click();
   await expect(page.getByText(/réglages enregistrés/i)).toBeVisible();
 
-  await page.getByRole("button", { name: /soumettre en relecture/i }).click();
-  await expect(page.getByText(/soumis en relecture/i)).toBeVisible();
+  await page.getByRole("button", { name: /envoyer en relecture/i }).click();
+  await expect(page.getByText(/envoyé en relecture/i)).toBeVisible();
   await page.getByRole("button", { name: /publier/i }).click();
   await expect(page.getByText("Portrait publié", { exact: true })).toBeVisible();
 

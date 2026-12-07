@@ -4,13 +4,15 @@ import { adminMutation, type AdminState } from "./actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import { PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
-export type AdminField = { name: string; label: string; value?: string; type?: "text" | "email" | "password" | "textarea" | "hidden" | "checkbox"; max?: number; required?: boolean; hint?: string; options?: { value: string; label: string }[] };
+export type AdminField = { name: string; label: string; value?: string; type?: "text" | "email" | "password" | "textarea" | "hidden" | "checkbox"; max?: number; required?: boolean; placeholder?: string; options?: { value: string; label: string }[] };
 export function AdminForm({ mode, id = "", title, fields, submit, confirm }: { mode: string; id?: string; title: string; fields: AdminField[]; submit: string; confirm?: string }) {
   const [state, action, pending] = useActionState<AdminState, FormData>(adminMutation.bind(null, mode, id), {});
   const [confirmed, setConfirmed] = useState(false);
@@ -26,6 +28,26 @@ export function AdminForm({ mode, id = "", title, fields, submit, confirm }: { m
 function FormField({ field: f, prefix }: { field: AdminField; prefix: string }) {
   const [selected, setSelected] = useState(f.value ?? "");
   const id = `${prefix}-${f.name}`;
-  if (f.type === "checkbox") return <div className="space-y-2"><div className="flex items-start gap-3"><Checkbox id={id} checked={selected === "true"} onCheckedChange={(v) => setSelected(String(v === true))} /><input type="hidden" name={f.name} value={selected} /><Label htmlFor={id} className="leading-relaxed">{f.label}</Label></div>{f.hint && <p className="text-sm text-muted-foreground">{f.hint}</p>}</div>;
-  return <div className="space-y-2"><Label htmlFor={id}>{f.label}</Label>{f.options ? <><input type="hidden" name={f.name} value={selected} /><Select value={selected} onValueChange={setSelected}><SelectTrigger id={id}><SelectValue /></SelectTrigger><SelectContent>{f.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select></> : f.type === "textarea" ? <Textarea id={id} name={f.name} defaultValue={f.value} maxLength={f.max} required={f.required} rows={f.name.includes("Policy") || f.name.includes("Notice") ? 10 : 4} aria-describedby={f.hint ? `${id}-hint` : undefined} /> : <Input id={id} name={f.name} type={f.type ?? "text"} defaultValue={f.type === "password" ? undefined : f.value} maxLength={f.max} minLength={f.type === "password" && f.name !== "currentPassword" ? 14 : undefined} required={f.required} autoComplete={f.type === "password" ? (f.name === "currentPassword" ? "current-password" : "new-password") : undefined} aria-describedby={f.hint ? `${id}-hint` : undefined} />}{f.hint && <p id={`${id}-hint`} className="text-sm text-muted-foreground">{f.hint}</p>}</div>;
+  if (f.type === "checkbox") return <div className="flex items-start gap-3"><Checkbox id={id} checked={selected === "true"} onCheckedChange={(v) => setSelected(String(v === true))} /><input type="hidden" name={f.name} value={selected} /><Label htmlFor={id} className="leading-relaxed">{f.label}</Label></div>;
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{f.label}</Label>
+      {f.options ? (
+        <>
+          <input type="hidden" name={f.name} value={selected} />
+          <Select value={selected} onValueChange={setSelected}>
+            <SelectTrigger id={id}><SelectValue /></SelectTrigger>
+            <SelectContent>{f.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+          </Select>
+        </>
+      ) : f.type === "textarea" ? (
+        <Textarea id={id} name={f.name} defaultValue={f.value} maxLength={f.max} required={f.required} placeholder={f.placeholder} rows={f.name.includes("Policy") || f.name.includes("Notice") ? 10 : 4} />
+      ) : f.type === "password" ? (
+        <PasswordInput id={id} name={f.name} maxLength={f.max} minLength={f.name !== "currentPassword" ? PASSWORD_MIN_LENGTH : undefined} required={f.required} autoComplete={f.name === "currentPassword" ? "current-password" : "new-password"} aria-describedby={f.name !== "currentPassword" ? `${id}-help` : undefined} />
+      ) : (
+        <Input id={id} name={f.name} type={f.type ?? "text"} defaultValue={f.value} maxLength={f.max} required={f.required} placeholder={f.placeholder} />
+      )}
+      {f.type === "password" && f.name !== "currentPassword" && <p id={`${id}-help`} className="text-sm text-muted-foreground">8 à 128 caractères.</p>}
+    </div>
+  );
 }

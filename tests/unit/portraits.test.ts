@@ -60,6 +60,12 @@ describe("portrait schemas", () => {
     expect(updatePortraitSchema.safeParse({ fullName: "x", expectedVersion: 1 }).success).toBe(true);
   });
 
+  it("ne remplace pas les réalisations lors d’une mise à jour partielle", () => {
+    const parsed = updatePortraitSchema.parse({ coverCredit: "Illustration", expectedVersion: 1 });
+    expect(parsed.achievements).toBeUndefined();
+    expect(updatePortraitSchema.parse({ achievements: [], expectedVersion: 1 }).achievements).toEqual([]);
+  });
+
   it("borne la pagination des filtres publics", () => {
     const parsed = portraitFiltersSchema.safeParse({ page: "2", pageSize: "500" });
     expect(parsed.success).toBe(true);

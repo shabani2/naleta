@@ -19,7 +19,7 @@ test.describe.configure({ mode: "serial" });
 async function loginAs(page: Page, email: string, password: string): Promise<void> {
   await page.goto("/connexion");
   await page.getByLabel(/email/i).fill(email);
-  await page.getByLabel(/mot de passe/i).fill(password);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: /se connecter/i }).click();
   await expect(page).toHaveURL(/\/admin/);
 }
@@ -64,8 +64,8 @@ test("admin : brouillon vidéo → relecture → publication → lecture publiqu
 
   // Attendre les réglages persistés et relire la version avant la transition.
   await page.reload();
-  await page.getByRole("button", { name: /soumettre en relecture/i }).click();
-  await expect(page.getByText(/soumise en relecture/i)).toBeVisible();
+  await page.getByRole("button", { name: /envoyer en relecture/i }).click();
+  await expect(page.getByText(/envoyée en relecture/i)).toBeVisible();
   await page.getByRole("button", { name: /publier/i }).click();
   await expect(page.getByText("Vidéo publiée", { exact: true })).toBeVisible();
 

@@ -44,6 +44,8 @@ describe("normalizeVideoUrl", () => {
     expect(normalizeVideoUrl("https://vimeo.com/pas-un-id")).toBeNull();
     expect(normalizeVideoUrl("")).toBeNull();
     expect(normalizeVideoUrl(undefined)).toBeNull();
+    expect(normalizeVideoUrl("https://user:secret@www.youtube.com/watch?v=dQw4w9WgXcQ")).toBeNull();
+    expect(normalizeVideoUrl("https://www.youtube.com:444/watch?v=dQw4w9WgXcQ")).toBeNull();
     // ID YouTube piégé par suffixe de chemin : rejeté.
     expect(normalizeVideoUrl("https://youtu.be/dQw4w9WgXcQ/evil")).toBeNull();
   });
@@ -90,5 +92,10 @@ describe("video schemas", () => {
   it("refuse une durée négative", () => {
     expect(updateVideoSchema.safeParse({ durationSeconds: -5, expectedVersion: 1 }).success).toBe(false);
     expect(updateVideoSchema.safeParse({ durationSeconds: 90, expectedVersion: 1 }).success).toBe(true);
+  });
+  it("borne la transcription et permet son retrait explicite", () => {
+    expect(updateVideoSchema.safeParse({ transcript: "x".repeat(20_001), expectedVersion: 1 }).success).toBe(false);
+    expect(updateVideoSchema.safeParse({ transcript: null, expectedVersion: 1 }).success).toBe(true);
+    expect(updateVideoSchema.parse({ title: "Titre", expectedVersion: 1 }).transcript).toBeUndefined();
   });
 });

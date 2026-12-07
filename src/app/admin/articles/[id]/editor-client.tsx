@@ -7,7 +7,8 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import TiptapImage from "@tiptap/extension-image";
+import { InlineImage } from "@/features/media/inline-image";
+import { serializeEditorDocument } from "@/features/articles/editor-document";
 import TiptapLink from "@tiptap/extension-link";
 import { toast } from "sonner";
 
@@ -81,16 +82,6 @@ const STATUS_VARIANT: Record<EditorArticle["status"], "secondary" | "default" | 
 };
 
 const initialState = {};
-
-/** Image inline : nœud TipTap avec assetId de la bibliothèque (aucune URL arbitraire). */
-const InlineImage = TiptapImage.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      assetId: { default: null },
-    };
-  },
-});
 
 function Toolbar({ editor }: { editor: ReturnType<typeof useEditor> }): React.JSX.Element | null {
   if (!editor) return null;
@@ -229,7 +220,7 @@ export function ArticleEditor({
     if (!editor) return;
     const result = await updateArticleBodyAction({
       id: article.id,
-      bodyJson: editor.getJSON(),
+      bodyJson: serializeEditorDocument(editor.getJSON()),
       expectedVersion: version,
     });
     if (result.error) {
@@ -542,9 +533,6 @@ export function ArticleEditor({
                 </Button>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Pensez à enregistrer les réglages après un téléversement ou un retrait.
-            </p>
           </div>
 
           {article.status === "PUBLISHED" && (

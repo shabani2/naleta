@@ -10,6 +10,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
 import { hashPassword } from "../src/lib/password.js";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../src/lib/password-policy.js";
 import { normalizeEmail } from "../src/lib/slug.js";
 import { audit } from "../src/lib/audit.js";
 
@@ -31,8 +32,8 @@ async function main(): Promise<void> {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error("Email invalide : renseignez BOOTSTRAP_ADMIN_EMAIL.");
   }
-  if (password.length < 14 || password.length > 128) {
-    throw new Error("Mot de passe refusé : 14 à 128 caractères, sans valeur par défaut.");
+  if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+    throw new Error("Mot de passe refusé : 8 à 128 caractères, sans valeur par défaut.");
   }
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {

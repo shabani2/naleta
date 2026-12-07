@@ -10,13 +10,14 @@ import { can, type SessionUser } from "@/lib/permissions";
 import { newId } from "@/lib/slug";
 import { BodyValidationError, extractInlineMediaIds, type TipTapDoc } from "@/features/articles/tiptap";
 
-import { detectMime, mediaUrl } from "./validation";
+import { detectMime, mediaUrl, normalizeMediaFilename } from "./validation";
 import { putStoredMedia, readStoredMedia, deleteStoredMedia } from "./storage";
 
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 // 24 mégapixels maximum (ex. 6000×4000).
 const MAX_PIXELS = 24_000_000;
 const MAX_UPLOADS_PER_DAY = 50;
+class UploadQuotaError extends Error {}
 
 export interface UploadInput {
   buffer: Buffer;
@@ -44,7 +45,7 @@ function extensionFor(mime: string): string {
 
 async function checkQuota(userId: string): Promise<boolean> {
   const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
+  startOfDay.setUTCHours(0, 0, 0, 0);
   const count = await db.mediaAsset.count({
     where: { uploaderId: userId, createdAt: { gte: startOfDay } },
   });
@@ -63,6 +64,9 @@ export async function uploadCoverImage(
     return { ok: false, error: fail("forbidden", "Téléversement réservé à l'équipe de rédaction") };
   }
   const env = getEnv();
+  if ((input.altText?.length ?? 0) > 250 || (input.credit?.length ?? 0) > 250) {
+    return { ok: false, error: fail("validation", "Légende trop longue. Limitez le texte alternatif et le crédit à 250 caractères.") };
+  }
   if (input.buffer.length === 0) {
     return { ok: false, error: fail("validation", "Fichier vide") };
   }
@@ -116,10 +120,15 @@ export async function uploadCoverImage(
   }
   try {
     const created = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`media-upload:${user.id}`}))::text`;
+      const startOfDay = new Date();
+      startOfDay.setUTCHours(0, 0, 0, 0);
+      if (await tx.mediaAsset.count({ where: { uploaderId: user.id, createdAt: { gte: startOfDay } } }) >= MAX_UPLOADS_PER_DAY) throw new UploadQuotaError();
       const asset = await tx.mediaAsset.create({
         data: {
           id: newId(),
           storageKey: key,
+          originalFilename: normalizeMediaFilename(input.filename),
           mimeType: mime,
           byteSize: normalized.length,
           width: preview?.width ?? null,
@@ -151,8 +160,9 @@ export async function uploadCoverImage(
         url: mediaUrl(created.id),
       },
     };
-  } catch {
+  } catch (error) {
     await deleteStoredMedia(key).catch(() => undefined);
+    if (error instanceof UploadQuotaError) return { ok: false, error: fail("rate_limited", "Quota atteint. Réessayez demain ou réutilisez une image de la bibliothèque.") };
     return { ok: false, error: fail("internal", "Enregistrement impossible : réessayez") };
   }
 }
@@ -165,19 +175,18 @@ export async function uploadCoverImage(
 export async function isMediaPublic(mediaId: string): Promise<boolean> {
   const now = new Date();
   const published = { status: "PUBLISHED", publishedAt: { lte: now } } as const;
-  const [articleCovers, portraitCovers, videoThumbs, articleInline, portraitInline] =
-    await Promise.all([
-      db.article.count({ where: { coverMediaId: mediaId, ...published } }),
-      db.portrait.count({ where: { coverMediaId: mediaId, ...published } }),
-      db.video.count({ where: { thumbnailMediaId: mediaId, ...published } }),
-      db.articleMedia.count({
-        where: { mediaId, article: { ...published } },
-      }),
-      db.portraitMedia.count({
-        where: { mediaId, portrait: { ...published } },
-      }),
-    ]);
-  return articleCovers > 0 || portraitCovers > 0 || videoThumbs > 0 || articleInline > 0 || portraitInline > 0;
+  // Un seul aller-retour SQL évite cinq requêtes concurrentes par image.
+  const visible = await db.mediaAsset.findFirst({
+    where: { id: mediaId, OR: [
+      { articles: { some: published } },
+      { portraitCovers: { some: published } },
+      { videoThumbnails: { some: published } },
+      { inlineArticles: { some: { article: published } } },
+      { inlinePortraits: { some: { portrait: published } } },
+    ] },
+    select: { id: true },
+  });
+  return visible !== null;
 }
 
 /**
@@ -225,6 +234,7 @@ export interface MediaUsage {
 
 export interface MediaListItem {
   id: string;
+  originalFilename: string | null;
   mimeType: string;
   byteSize: number;
   width: number | null;
@@ -246,7 +256,7 @@ export interface MediaList {
 export const MEDIA_ADMIN_PAGE_SIZE = 20;
 export const MEDIA_MAX_PAGE_SIZE = 50;
 
-/** Bibliothèque : liste paginée avec recherche (alt, crédit, clé) et filtre d'usage. */
+/** Bibliothèque : recherche sur nom, texte alternatif et crédit, sans chemin interne. */
 export async function listMedias(
   user: SessionUser,
   options: { page?: number; pageSize?: number; q?: string; usage?: "all" | "used" | "unused" },
@@ -263,7 +273,7 @@ export async function listMedias(
         OR: [
           { altText: { contains: q, mode: "insensitive" } },
           { credit: { contains: q, mode: "insensitive" } },
-          { storageKey: { contains: q, mode: "insensitive" } },
+          { originalFilename: { contains: q, mode: "insensitive" } },
         ],
       }
     : {};
@@ -296,6 +306,7 @@ export async function listMedias(
   ]);
   const allItems: MediaListItem[] = assets.map((asset) => ({
     id: asset.id,
+    originalFilename: asset.originalFilename,
     mimeType: asset.mimeType,
     byteSize: asset.byteSize,
     width: asset.width,
@@ -352,36 +363,29 @@ export async function deleteMedia(
   if (!can(user, "media.delete")) {
     return { ok: false, error: fail("forbidden", "Suppression réservée à l'administrateur") };
   }
-  const asset = await db.mediaAsset.findUnique({ where: { id } });
-  if (!asset) return { ok: false, error: fail("not_found", "Média introuvable") };
-  const [articleCovers, portraitCovers, videoThumbs, inlineArticles, inlinePortraits] =
-    await Promise.all([
-      db.article.count({ where: { coverMediaId: id } }),
-      db.portrait.count({ where: { coverMediaId: id } }),
-      db.video.count({ where: { thumbnailMediaId: id } }),
-      db.articleMedia.count({ where: { mediaId: id } }),
-      db.portraitMedia.count({ where: { mediaId: id } }),
-    ]);
-  const references = articleCovers + portraitCovers + videoThumbs + inlineArticles + inlinePortraits;
-  if (references > 0) {
-    return {
-      ok: false,
-      error: fail("conflict", "Suppression impossible : média référencé par un contenu"),
-    };
-  }
-  await db.$transaction(async (tx) => {
-    await tx.mediaAsset.delete({ where: { id } });
-    await audit(tx, {
-      action: "media.deleted",
-      entityType: "MediaAsset",
-      entityId: id,
-      actorId: user.id,
-      metadata: { storageKey: asset.storageKey, byteSize: asset.byteSize },
+  let removed: ServiceResult<{ storageKey: string }>;
+  try {
+    removed = await db.$transaction(async (tx): Promise<ServiceResult<{ storageKey: string }>> => {
+      await tx.$queryRaw`SELECT id FROM "MediaAsset" WHERE id = ${id} FOR UPDATE`;
+      const asset = await tx.mediaAsset.findUnique({ where: { id }, include: { _count: { select: {
+        articles: true, portraitCovers: true, videoThumbnails: true, inlineArticles: true, inlinePortraits: true,
+      } } } });
+      if (!asset) return { ok: false, error: fail("not_found", "Média introuvable. Rechargez la bibliothèque.") };
+      if (Object.values(asset._count).some((count) => count > 0)) {
+        return { ok: false, error: fail("conflict", "Média encore utilisé. Retirez ses références avant de le supprimer.") };
+      }
+      await tx.mediaAsset.delete({ where: { id } });
+      await audit(tx, { action: "media.deleted", entityType: "MediaAsset", entityId: id, actorId: user.id,
+        metadata: { storageKey: asset.storageKey, byteSize: asset.byteSize } });
+      return { ok: true, data: { storageKey: asset.storageKey } };
     });
-  });
+  } catch {
+    return { ok: false, error: fail("conflict", "Suppression interrompue. Rechargez la bibliothèque avant de réessayer.") };
+  }
+  if (!removed.ok) return removed;
   let fileRemoved = true;
   try {
-    await deleteStoredMedia(asset.storageKey);
+    await deleteStoredMedia(removed.data.storageKey);
   } catch {
     fileRemoved = false;
   }

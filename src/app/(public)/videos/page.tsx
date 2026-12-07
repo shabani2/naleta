@@ -48,20 +48,27 @@ export default async function VideosPage({
   const active = categories.find((c) => c.slug === params.categorie);
   const rawPage = Number(params.page ?? "1");
   const page = Math.max(1, Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1);
-  const { items, total, totalPages } = await listPublicVideos({
+  let result = await listPublicVideos({
     page,
     pageSize: 12,
     categorySlug: active?.slug,
   });
-  const safePage = Math.min(page, totalPages);
+  const safePage = Math.min(page, result.totalPages);
+  if (safePage !== page) result = await listPublicVideos({ page: safePage, pageSize: 12, categorySlug: active?.slug });
+  const { items, total, totalPages } = result;
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-6">
       <h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">Vidéos</h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-        Interviews, reportages et récits en vidéo : la RDC en images, sans autoplay ni
-        chargement tiers avant votre clic.
+        Interviews, reportages et récits pour découvrir la RDC en images.
       </p>
+
+      {params.categorie && !active && (
+        <p role="status" className="mt-4 text-sm text-muted-foreground">
+          Rubrique inconnue. Choisissez une rubrique de la liste.
+        </p>
+      )}
 
       <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filtrer par rubrique">
         <Link href={pageHref(1, undefined)} aria-current={!active ? "page" : undefined}>
@@ -123,7 +130,7 @@ export default async function VideosPage({
         <div className="mt-8">
           <EmptyState
             title="Aucune vidéo ici"
-            hint="Essayez d'autres filtres ou revenez bientôt : les premiers reportages sont en préparation."
+            hint="Aucune vidéo ne correspond. Changez de rubrique pour élargir la liste."
           />
           <div className="mt-6 flex justify-center">
             <Button asChild>

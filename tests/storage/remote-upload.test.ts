@@ -23,7 +23,7 @@ describe("téléversement S3 réel sur service isolé", () => {
     await db.$disconnect();
   });
   async function stage(body: Buffer = bytes, size = body.length, mimeType = "image/png") {
-    const begun = await beginRemoteUpload(user,{byteSize:size,mimeType,altText:"Image de démonstration"});
+    const begun = await beginRemoteUpload(user,{byteSize:size,mimeType,originalFilename:"../../cacao.png",altText:"Image de démonstration"});
     expect(begun.ok).toBe(true); if (!begun.ok || begun.data.driver !== "s3") throw new Error("Ticket attendu.");
     const url = new URL(begun.data.url); expect(url.searchParams.get("X-Amz-SignedHeaders")).toContain("content-length");
     const response = await fetch(url,{method:"PUT",headers:{"Content-Type":mimeType},body:new Uint8Array(body)}); expect(response.status).toBe(200);
@@ -35,6 +35,7 @@ describe("téléversement S3 réel sur service isolé", () => {
     const results = await Promise.all([completeRemoteUpload(user,id),completeRemoteUpload(user,id)]);
     expect(results.filter(r=>r.ok)).toHaveLength(1);
     const row = await db.mediaAsset.findFirstOrThrow({where:{uploaderId:user.id}});
+    expect(row.originalFilename).toBe("cacao.png");
     const stored = await readStoredMedia(row.storageKey,5242880);
     expect(await sharp(stored).raw().toBuffer()).toEqual(await sharp(bytes).raw().toBuffer());
     expect((await completeRemoteUpload(user,id)).ok).toBe(false);

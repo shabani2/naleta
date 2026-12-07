@@ -25,7 +25,7 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
     next: formData.get("next") || undefined,
   });
   if (!parsed.success) {
-    return { error: "Email ou mot de passe incorrect." };
+    return { error: "Connexion refusée. Vérifiez votre email et votre mot de passe." };
   }
   const headerList = await headers();
   const forwarded = headerList.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -44,7 +44,11 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
       throw error;
     }
     if (error instanceof AuthError) {
-      return { error: "Email ou mot de passe incorrect." };
+      return {
+        error: error.type === "CredentialsSignin"
+          ? "Connexion refusée. Vérifiez votre email et votre mot de passe."
+          : "Connexion indisponible. Réessayez dans quelques instants.",
+      };
     }
     throw error;
   }

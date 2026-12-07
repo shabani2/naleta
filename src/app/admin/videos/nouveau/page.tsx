@@ -14,9 +14,6 @@ export default async function NewVideoPage(): Promise<React.JSX.Element> {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Nouvelle vidéo</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Créez un brouillon : la description, la miniature et les contenus liés se complètent ensuite.
-        </p>
       </div>
       {categories.length > 0 ? (
         <NewVideoForm categories={categories} />

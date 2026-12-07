@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionUser } from "@/lib/session";
 import { LoginForm } from "./login-form";
 import { BrandLogo } from "@/components/layout/brand-logo";
@@ -31,9 +31,6 @@ export default async function ConnexionPage({
             <BrandLogo decorative />
           </Link>
           <CardTitle className="font-display text-2xl">Espace de rédaction</CardTitle>
-          <CardDescription>
-            Connectez-vous avec votre compte d’équipe pour écrire et valider les histoires.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {params.erreur && (

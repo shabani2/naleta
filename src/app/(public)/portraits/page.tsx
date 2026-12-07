@@ -49,24 +49,24 @@ export default async function PortraitsPage({
   searchParams: Promise<{ categorie?: string; province?: string; page?: string }>;
 }): Promise<React.JSX.Element> {
   const params = await searchParams;
-  const [categories, provincesUsed] = await Promise.all([
-    listActiveCategories().catch(() => []),
-    Promise.resolve(PROVINCES),
-  ]);
-  void provincesUsed;
+  const categories = await listActiveCategories().catch(() => []);
   const active = categories.find((c) => c.slug === params.categorie);
   const province = params.province && PROVINCES.includes(params.province as (typeof PROVINCES)[number])
     ? params.province
     : undefined;
   const rawPage = Number(params.page ?? "1");
   const page = Math.max(1, Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1);
-  const { items, total, totalPages } = await listPublicPortraits({
+  let result = await listPublicPortraits({
     page,
     pageSize: 12,
     categorySlug: active?.slug,
     province,
   });
-  const safePage = Math.min(page, totalPages);
+  const safePage = Math.min(page, result.totalPages);
+  if (safePage !== page) {
+    result = await listPublicPortraits({ page: safePage, pageSize: 12, categorySlug: active?.slug, province });
+  }
+  const { items, total, totalPages } = result;
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-6">
@@ -76,6 +76,11 @@ export default async function PortraitsPage({
         et des parcours qui font avancer la RDC.
       </p>
 
+      {((params.categorie && !active) || (params.province && !province)) && (
+        <p role="status" className="mt-4 text-sm text-muted-foreground">
+          Filtre inconnu. Choisissez une rubrique ou une province de la liste.
+        </p>
+      )}
       <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filtrer par rubrique">
         <Link href={pageHref(1, undefined, province)} aria-current={!active ? "page" : undefined}>
           <Badge variant={!active ? "default" : "outline"}>Toutes rubriques</Badge>
@@ -150,7 +155,7 @@ export default async function PortraitsPage({
         <div className="mt-8">
           <EmptyState
             title="Aucun portrait ici"
-            hint="Essayez d'autres filtres ou revenez bientôt : de nouveaux portraits sont en préparation."
+            hint="Aucun portrait ne correspond. Changez les filtres pour élargir la liste."
           />
           <div className="mt-6 flex justify-center">
             <Button asChild>

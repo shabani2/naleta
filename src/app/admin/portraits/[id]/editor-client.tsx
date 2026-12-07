@@ -7,7 +7,8 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import TiptapImage from "@tiptap/extension-image";
+import { InlineImage } from "@/features/media/inline-image";
+import { serializeEditorDocument } from "@/features/articles/editor-document";
 import TiptapLink from "@tiptap/extension-link";
 import { toast } from "sonner";
 
@@ -77,7 +78,7 @@ interface LinkedArticle {
   id: string;
   title: string;
   slug: string;
-  status: string;
+  status: EditorPortrait["status"];
 }
 
 const STATUS_LABEL: Record<EditorPortrait["status"], string> = {
@@ -95,16 +96,6 @@ const STATUS_VARIANT: Record<EditorPortrait["status"], "secondary" | "default" |
 };
 
 const initialState = {};
-
-/** Image inline : nœud TipTap avec assetId de la bibliothèque (aucune URL arbitraire). */
-const InlineImage = TiptapImage.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      assetId: { default: null },
-    };
-  },
-});
 
 function Toolbar({ editor }: { editor: ReturnType<typeof useEditor> }): React.JSX.Element | null {
   if (!editor) return null;
@@ -249,7 +240,7 @@ export function PortraitEditor({
     if (!editor) return;
     const result = await updatePortraitBodyAction({
       id: portrait.id,
-      bodyJson: editor.getJSON(),
+      bodyJson: serializeEditorDocument(editor.getJSON()),
       expectedVersion: version,
     });
     if (result.error) {
@@ -315,9 +306,9 @@ export function PortraitEditor({
           {portrait.status === "DRAFT" && (
             <Button
               type="button"
-              onClick={() => void runWorkflow(submitPortraitAction, "Portrait soumis en relecture")}
+              onClick={() => void runWorkflow(submitPortraitAction, "Portrait envoyé en relecture")}
             >
-              Soumettre en relecture
+              Envoyer en relecture
             </Button>
           )}
           {portrait.status === "IN_REVIEW" && isAdmin && (
@@ -463,9 +454,6 @@ export function PortraitEditor({
 
           <section aria-label="Histoires liées" className="space-y-3 pt-4">
             <h2 className="font-display text-xl font-semibold">Histoires liées</h2>
-            <p className="text-sm text-muted-foreground">
-              Visible publiquement seulement si le portrait et l’histoire sont publiés.
-            </p>
             {candidateArticles.length > 0 ? (
               <ul className="space-y-2">
                 {candidateArticles.map((article) => (
@@ -486,7 +474,7 @@ export function PortraitEditor({
                     />
                     <label htmlFor={`link-${article.id}`} className="text-sm">
                       <span className="block font-medium">{article.title}</span>
-                      <span className="text-muted-foreground">{article.status} · /{article.slug}</span>
+                      <span className="text-muted-foreground">{STATUS_LABEL[article.status]} · /{article.slug}</span>
                     </label>
                   </li>
                 ))}
@@ -665,9 +653,6 @@ export function PortraitEditor({
                 </Button>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Pensez à enregistrer les réglages après un téléversement ou un retrait.
-            </p>
           </div>
 
           {portrait.status === "PUBLISHED" && (

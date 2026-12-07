@@ -144,7 +144,7 @@ Ce compte n’est pas créé automatiquement par la pipeline.
 Le fichier local ignoré `.env.staging.local` contient la connexion SQL dédiée
 et permet un bootstrap ponctuel, sans modifier `.env` de développement.
 Choisir `BOOTSTRAP_ADMIN_EMAIL` et un mot de passe aléatoire temporaire de
-14 caractères minimum dans un environnement local privé, puis exécuter :
+8 caractères minimum dans un environnement local privé, puis exécuter :
 
 ```powershell
 node --env-file=.env.staging.local node_modules/tsx/dist/cli.mjs scripts/admin-bootstrap.ts
@@ -189,7 +189,7 @@ production n’est créé ou activé dans ce chantier.
 ## Bootstrap interactif sous Windows
 
 Depuis le dépôt local : `pnpm admin:bootstrap:staging`.
-La fenêtre demande votre adresse email, un mot de passe temporaire de 14 à
+La fenêtre demande votre adresse email, un mot de passe temporaire de 8 à
 128 caractères, puis sa confirmation. Les deux saisies du mot de passe sont
 masquées. Le script charge uniquement `.env.staging.local`, refuse une autre
 base que Neon `naleta_staging` et nettoie ses variables de session en quittant.

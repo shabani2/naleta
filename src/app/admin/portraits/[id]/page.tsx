@@ -7,7 +7,7 @@ import { listActiveCategories } from "@/features/categories/service";
 import { listRecentUploads } from "@/features/media/service";
 import { listAdmin } from "@/features/articles/service";
 import { listLinkedArticles } from "@/features/portraits/service";
-import { getSessionUser, requireStaff } from "@/lib/session";
+import { requireStaff } from "@/lib/session";
 import { EditorPortrait, PortraitEditor } from "./editor-client";
 
 export const dynamic = "force-dynamic";
@@ -24,14 +24,12 @@ export default async function EditPortraitPage({
 }): Promise<React.JSX.Element> {
   const user = await requireStaff();
   const { id } = await params;
-  const session = await getSessionUser();
   const portrait = await db.portrait
     .findUnique({
       where: { id },
       include: { conversion: { select: { contributionId: true } }, coverMedia: { select: { id: true, altText: true, credit: true } } },
-    })
-    .catch(() => null);
-  if (!portrait || !session) notFound();
+    });
+  if (!portrait) notFound();
   const [categories, articlesResult] = await Promise.all([
     listActiveCategories().catch(() => []),
     listAdmin(user, { page: 1, pageSize: 20 }).catch(() => ({
@@ -79,13 +77,6 @@ export default async function EditPortraitPage({
         <h1 className="font-display line-clamp-2 text-2xl font-bold tracking-tight md:text-3xl">
           {portrait.fullName}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {portrait.status === "DRAFT"
-            ? "Brouillon : modifiez, enregistrez, puis soumettez en relecture."
-            : portrait.status === "IN_REVIEW"
-              ? "En relecture : seul un administrateur peut modifier ou publier."
-              : "Lecture seule : retirez le portrait de la publication pour le modifier."}
-        </p>
       </div>
       <PortraitEditor
         portrait={dto}

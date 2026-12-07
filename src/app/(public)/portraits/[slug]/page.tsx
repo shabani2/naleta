@@ -95,7 +95,7 @@ export default async function PortraitPage({
                 />
               </span>
               {portrait.coverMedia?.credit && (
-                <figcaption className="mt-2 text-right text-xs text-muted-foreground">
+                <figcaption className="mt-2 text-right text-sm text-muted-foreground">
                   {portrait.coverMedia.credit}
                 </figcaption>
               )}

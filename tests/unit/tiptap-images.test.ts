@@ -16,6 +16,9 @@ function docWithImage(attrs: unknown): unknown {
 }
 
 describe("images inline TipTap", () => {
+  it("accepte la source vide sérialisée par l’éditeur pour un identifiant de bibliothèque", () => {
+    expect(parseAndValidateBody(docWithImage({ src: null, assetId: "abc123", alt: "Fèves de cacao" })).text).toBe("Bonjour");
+  });
   it("accepte une image de la bibliothèque avec alt", () => {
     const result = parseAndValidateBody(
       docWithImage({ src: "/api/media/abc123", assetId: "abc123", alt: "Photo de test" }),

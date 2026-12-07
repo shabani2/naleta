@@ -14,9 +14,6 @@ export default async function NewPortraitPage(): Promise<React.JSX.Element> {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Nouveau portrait</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Créez un brouillon : le récit, la photo et les histoires liées se complètent ensuite.
-        </p>
       </div>
       <NewPortraitForm categories={categories} />
     </div>

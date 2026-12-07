@@ -20,10 +20,6 @@ export default async function CategoriesPage(): Promise<React.JSX.Element> {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Catégories</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Une catégorie utilisée par des articles se désactive au lieu d’être supprimée :
-          l’historique est conservé.
-        </p>
       </div>
       <CategoryManager categories={result.data} />
     </div>

@@ -31,12 +31,10 @@ export function NewPortraitForm({ categories }: { categories: { id: string; name
       <div className="space-y-2">
         <Label htmlFor="fullName">Nom *</Label>
         <Input id="fullName" name="fullName" required maxLength={120} placeholder="Nom de la personne" />
-        <p className="text-xs text-muted-foreground">120 caractères maximum.</p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="profession">Profession *</Label>
         <Input id="profession" name="profession" required maxLength={120} placeholder="Développeuse, entrepreneur, artiste…" />
-        <p className="text-xs text-muted-foreground">120 caractères maximum.</p>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">
@@ -75,7 +73,6 @@ export function NewPortraitForm({ categories }: { categories: { id: string; name
       <div className="space-y-2">
         <Label htmlFor="bioExcerpt">Résumé *</Label>
         <Textarea id="bioExcerpt" name="bioExcerpt" required maxLength={300} placeholder="Présentation en une ou deux phrases." />
-        <p className="text-xs text-muted-foreground">300 caractères maximum.</p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="achievements">Réalisations (une par ligne, 10 maximum)</Label>

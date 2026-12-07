@@ -53,8 +53,7 @@ export const bioExcerptSchema = z
 
 export const achievementsSchema = z
   .array(z.string().trim().min(1).max(200, "Réalisation trop longue : 200 caractères maximum"))
-  .max(10, "10 réalisations maximum")
-  .default([]);
+  .max(10, "10 réalisations maximum");
 
 export const provinceSchema = z
   .string()

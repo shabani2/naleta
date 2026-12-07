@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { adminFiltersSchema, auditFiltersSchema, createUserSchema, settingsSchema } from "@/features/admin/schemas";
+import { adminFiltersSchema, auditFiltersSchema, changePasswordSchema, createUserSchema, passwordSchema, settingsSchema } from "@/features/admin/schemas";
 import { can, isAdmin, isStaff, type SessionUser } from "@/lib/permissions";
 describe("administration M6", () => {
+  it.each([7, 8, 128, 129])("applique la limite du mot de passe de %i caractères", (length) => {
+    const password = "a".repeat(length);
+    const accepted = length >= 8 && length <= 128;
+    expect(passwordSchema.safeParse(password).success).toBe(accepted);
+    expect(createUserSchema.safeParse({ email: "redaction@example.org", displayName: "Rédaction", role: "EDITOR", password }).success).toBe(accepted);
+    expect(changePasswordSchema.safeParse({ currentPassword: "ancien-secret", password, confirmation: password }).success).toBe(accepted);
+  });
   it("refuse les secrets courts, les rôles libres et le mass assignment", () => {
     const data = { email: "admin@example.test", displayName: "Démo", role: "ADMIN", password: "secret-unique-assez-long" };
     expect(createUserSchema.safeParse(data).success).toBe(true);

@@ -407,7 +407,7 @@ export async function returnVideoToDraft(
 async function checkPublishable(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const video = await db.video.findUnique({
     where: { id },
-    include: { category: true },
+    include: { category: true, thumbnailMedia: true },
   });
   if (!video) return { ok: false, error: "Vidéo introuvable" };
   const blocker = readyForReview(video);
@@ -415,6 +415,7 @@ async function checkPublishable(id: string): Promise<{ ok: true } | { ok: false;
   if (!video.category?.isActive) {
     return { ok: false, error: "Catégorie désactivée" };
   }
+  if (video.thumbnailMedia && !video.thumbnailMedia.altText?.trim()) return { ok: false, error: "Description de miniature absente. Ajoutez un texte alternatif avant de publier." };
   return { ok: true };
 }
 

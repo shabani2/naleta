@@ -30,7 +30,6 @@ export function NewVideoForm({ categories }: { categories: { id: string; name: s
       <div className="space-y-2">
         <Label htmlFor="title">Titre *</Label>
         <Input id="title" name="title" required maxLength={150} placeholder="Titre de la vidéo" />
-        <p className="text-xs text-muted-foreground">150 caractères maximum.</p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="sourceUrl">Lien YouTube ou Vimeo *</Label>
@@ -42,9 +41,6 @@ export function NewVideoForm({ categories }: { categories: { id: string; name: s
           inputMode="url"
           placeholder="https://www.youtube.com/watch?v=… ou https://vimeo.com/…"
         />
-        <p className="text-xs text-muted-foreground">
-          Seuls les liens YouTube et Vimeo sont acceptés. La lecture se fait sans autoplay.
-        </p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="categoryId">Rubrique *</Label>
@@ -64,7 +60,6 @@ export function NewVideoForm({ categories }: { categories: { id: string; name: s
       <div className="space-y-2">
         <Label htmlFor="excerpt">Chapô *</Label>
         <Textarea id="excerpt" name="excerpt" required maxLength={300} placeholder="Présentation de la vidéo en une ou deux phrases." />
-        <p className="text-xs text-muted-foreground">300 caractères maximum.</p>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">

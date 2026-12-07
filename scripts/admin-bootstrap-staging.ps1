@@ -28,9 +28,9 @@ try {
         }
     } until ($email -match '^[^\s@]+@[^\s@]+\.[^\s@]+$')
     do {
-        $password = Read-PlainSecret 'Mot de passe temporaire (14 à 128 caractères)'
+        $password = Read-PlainSecret 'Mot de passe temporaire (8 à 128 caractères)'
         $confirmation = Read-PlainSecret 'Confirmer le mot de passe'
-        $valid = $password.Length -ge 14 -and $password.Length -le 128 -and $password -ceq $confirmation
+        $valid = $password.Length -ge 8 -and $password.Length -le 128 -and $password -ceq $confirmation
         if (-not $valid) {
             Write-Host 'Mots de passe différents ou trop courts. Recommencez la saisie.' -ForegroundColor Yellow
         }

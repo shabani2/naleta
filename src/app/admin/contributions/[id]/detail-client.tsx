@@ -296,10 +296,6 @@ export function ContributionDetail({
           {contribution.status === "ACCEPTED" && !contribution.conversion && (
             <section aria-label="Convertir en brouillon" className="rounded-xl border bg-card p-5 md:p-6">
               <h2 className="font-display text-xl font-semibold">Convertir en brouillon</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Un seul brouillon peut être créé. Relisez le récit avant de le publier.
-                Les coordonnées et les notes restent privées.
-              </p>
               <form
                 action={convertAction}
                 onSubmit={() => { convertSubmitted.current = true; }}

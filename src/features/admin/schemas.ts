@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 
-export const passwordSchema = z.string().min(14).max(128);
+export const passwordSchema = z.string()
+  .min(PASSWORD_MIN_LENGTH, "Mot de passe trop court. Utilisez au moins 8 caractères.")
+  .max(PASSWORD_MAX_LENGTH, "Mot de passe trop long. Utilisez 128 caractères maximum.");
 export const createUserSchema = z.object({
   email: z.email().max(254).transform((v) => v.trim().toLowerCase()),
   displayName: z.string().trim().min(2).max(120),

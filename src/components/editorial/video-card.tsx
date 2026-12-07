@@ -13,7 +13,6 @@ export function VideoCard({ video }: { video: PublicVideoItem }): React.JSX.Elem
       <Link
         href={`/videos/${video.slug}`}
         className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={`Regarder : ${video.title}${duration ? ` (${duration})` : ""}`}
       >
         <span className="relative block aspect-video w-full overflow-hidden bg-muted">
           {video.thumbnailMediaId ? (
@@ -38,7 +37,7 @@ export function VideoCard({ video }: { video: PublicVideoItem }): React.JSX.Elem
             </span>
           </span>
           {duration && (
-            <span className="absolute bottom-2 right-2 rounded bg-background/90 px-1.5 py-0.5 text-xs font-medium">
+            <span className="absolute bottom-2 right-2 rounded bg-background/90 px-1.5 py-0.5 text-sm font-medium">
               {duration}
             </span>
           )}

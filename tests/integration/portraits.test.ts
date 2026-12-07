@@ -132,6 +132,7 @@ describeDb("workflow portraits (PostgreSQL de test)", () => {
     });
     expect(withCover.ok).toBe(true);
     if (!withCover.ok) return;
+    expect((await prisma.portrait.findUniqueOrThrow({ where: { id } })).achievements).toEqual(["Coopérative solaire à Goma"]);
 
     // Liaison article : invisible tant que l'article est brouillon, visible des deux côtés après.
     const article = await createArticle(editor, {
@@ -201,7 +202,7 @@ describeDb("workflow portraits (PostgreSQL de test)", () => {
     expect(deleted.ok).toBe(false);
   });
 
-  it("suppression d'un brouillon jamais publié, liaisons nettoyées", async () => {
+  it("conserve le brouillon lié et autorise sa suppression après déliaison", async () => {
     const created = await createPortrait(editor, {
       fullName: "Portrait Éphémère",
       profession: "Artiste",
@@ -209,6 +210,16 @@ describeDb("workflow portraits (PostgreSQL de test)", () => {
     });
     expect(created.ok).toBe(true);
     if (!created.ok) return;
+    const article = await createArticle(editor, { title: "Une histoire à relier", excerpt: "Un récit à préparer.", categoryId });
+    expect(article.ok).toBe(true);
+    if (!article.ok) throw new Error("Article de référence absent");
+    expect((await setPortraitArticles(admin, created.data.id, [article.data.id], await currentVersion(created.data.id))).ok).toBe(true);
+    const refused = await deletePortrait(admin, created.data.id);
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.error.code).toBe("conflict");
+    expect(await prisma.portrait.findUnique({ where: { id: created.data.id } })).not.toBeNull();
+    expect(await prisma.articlePortrait.count({ where: { portraitId: created.data.id } })).toBe(1);
+    expect((await setPortraitArticles(admin, created.data.id, [], await currentVersion(created.data.id))).ok).toBe(true);
     const deleted = await deletePortrait(admin, created.data.id);
     expect(deleted.ok).toBe(true);
   });

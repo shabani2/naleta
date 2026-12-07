@@ -9,6 +9,7 @@ import { uploadCoverImage } from "./service";
 import { detectMime } from "./validation";
 
 export const remoteUploadSchema = z.object({
+  originalFilename: z.string().max(180).optional(),
   byteSize: z.number().int().min(1).max(5_242_880),
   mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
   altText: z.string().trim().max(250).optional(),
@@ -38,7 +39,7 @@ export async function completeRemoteUpload(user: SessionUser, id: string) {
   try {
     const bytes = await readStoredMedia(ticket.storageKey, ticket.byteSize);
     if (bytes.length !== ticket.byteSize || detectMime(bytes) !== ticket.mimeType) return { ok: false as const, error: fail("validation", "Fichier incomplet ou format différent. Sélectionnez de nouveau le fichier.") };
-    return await uploadCoverImage(user, { buffer: bytes, filename: "image", altText: ticket.altText ?? undefined, credit: ticket.credit ?? undefined });
+    return await uploadCoverImage(user, { buffer: bytes, filename: ticket.originalFilename ?? "image", altText: ticket.altText ?? undefined, credit: ticket.credit ?? undefined });
   } catch {
     return { ok: false as const, error: fail("internal", "Téléversement interrompu. Sélectionnez de nouveau le fichier.") };
   } finally { await deleteStoredMedia(ticket.storageKey).catch(() => undefined); }

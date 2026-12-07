@@ -36,7 +36,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const video = await getPublicVideoBySlug(slug).catch(() => null);
+  const video = await getPublicVideoBySlug(slug);
   if (!video) notFound();
   return {
     title: video.seoTitle || video.title,
@@ -58,7 +58,7 @@ export default async function VideoPage({
   params: Promise<{ slug: string }>;
 }): Promise<React.JSX.Element> {
   const { slug } = await params;
-  const video = await getPublicVideoBySlug(slug).catch(() => null);
+  const video = await getPublicVideoBySlug(slug);
   if (!video) notFound();
   const site = await getSiteIdentity();
   const date = video.publishedAt ?? video.createdAt;
@@ -114,23 +114,15 @@ export default async function VideoPage({
             sourceUrl={normalized.sourceUrl}
             title={video.title}
             providerLabel={providerLabel}
+            thumbnail={video.thumbnailMediaId ? { url: `/api/media/${video.thumbnailMediaId}`, alt: video.thumbnailMedia?.altText ?? "" } : undefined}
           />
         ) : (
           <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground" role="alert">
-            Vidéo temporairement indisponible.{" "}
-            <a
-              href={video.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-primary hover:underline"
-            >
-              Regardez-la directement sur {providerLabel}
-            </a>
-            .
+            Lien vidéo indisponible. Revenez à la liste des vidéos.
           </p>
         )}
         {video.thumbnailMedia?.credit && (
-          <p className="mt-2 text-right text-xs text-muted-foreground">
+          <p className="mt-2 text-right text-sm text-muted-foreground">
             Miniature : {video.thumbnailMedia.credit}
           </p>
         )}
@@ -170,6 +162,8 @@ export default async function VideoPage({
             name: video.title,
             description: video.excerpt,
             uploadDate: video.publishedAt?.toISOString(),
+            ...(video.thumbnailMediaId ? { thumbnailUrl: new URL(`/api/media/${video.thumbnailMediaId}`, site.url).toString() } : {}),
+            ...(normalized ? { contentUrl: normalized.sourceUrl } : {}),
             ...(video.durationSeconds ? { duration: `PT${video.durationSeconds}S` } : {}),
             ...(normalized ? { embedUrl: normalized.embedUrl } : {}),
             publisher: { "@type": "Organization", name: site.name },

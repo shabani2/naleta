@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { listActiveCategories } from "@/features/categories/service";
 import { listRecentUploads } from "@/features/media/service";
-import { getSessionUser, requireStaff } from "@/lib/session";
+import { requireStaff } from "@/lib/session";
 import { EditorArticle, ArticleEditor } from "./editor-client";
 
 export const dynamic = "force-dynamic";
@@ -22,14 +22,12 @@ export default async function EditArticlePage({
 }): Promise<React.JSX.Element> {
   const user = await requireStaff();
   const { id } = await params;
-  const session = await getSessionUser();
   const article = await db.article
     .findUnique({
       where: { id },
       include: { conversion: { select: { contributionId: true } }, coverMedia: { select: { id: true, altText: true, credit: true } } },
-    })
-    .catch(() => null);
-  if (!article || !session) notFound();
+    });
+  if (!article) notFound();
   const categories = await listActiveCategories().catch(() => []);
   const mediaLibrary = await listRecentUploads(user, 30)
     .then((result) => (result.ok ? result.data : []))
@@ -59,13 +57,6 @@ export default async function EditArticlePage({
         <h1 className="font-display line-clamp-2 text-2xl font-bold tracking-tight md:text-3xl">
           {article.title}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {article.status === "DRAFT"
-            ? "Brouillon : modifiez, enregistrez, puis soumettez en relecture."
-            : article.status === "IN_REVIEW"
-              ? "En relecture : seul un administrateur peut modifier ou publier."
-              : "Lecture seule : retirez l'article de la publication pour le modifier."}
-        </p>
       </div>
       <ArticleEditor
         article={dto}

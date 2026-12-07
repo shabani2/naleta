@@ -7,7 +7,7 @@ export function BrandLogo({ className, decorative = false }: { className?: strin
     <span className={cn("inline-flex w-40 shrink-0 items-center gap-2", className)} aria-hidden={decorative || undefined}>
       <Image src="/icon.svg" alt="" width={48} height={48} className="size-10 shrink-0 rounded-md" />
       <span className="font-display text-lg font-bold leading-tight tracking-tight">
-        Naleta<span className="block text-sm font-medium tracking-wide">Story</span>
+        Naleta{" "}<span className="block text-sm font-medium tracking-wide">Story</span>
       </span>
     </span>
   );

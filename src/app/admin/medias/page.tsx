@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { listMedias } from "@/features/media/service";
 import { requireStaff } from "@/lib/session";
 import { DeleteMediaButton } from "./delete-button";
@@ -28,8 +29,13 @@ export default async function AdminMediasPage({
   const q = params.q ?? "";
   const usage = params.usage === "used" || params.usage === "unused" ? params.usage : "all";
   const page = Math.max(1, Number(params.page ?? "1") || 1);
-  const result = await listMedias(user, { page, pageSize: 20, q: q || undefined, usage });
+  let result = await listMedias(user, { page, pageSize: 20, q: q || undefined, usage });
   if (!result.ok) throw new Error(result.error.message);
+  const safePage = Math.min(page, result.data.totalPages);
+  if (safePage !== page) {
+    result = await listMedias(user, { page: safePage, pageSize: 20, q: q || undefined, usage });
+    if (!result.ok) throw new Error(result.error.message);
+  }
   const { items, total, totalPages } = result.data;
   const isAdmin = user.role === "ADMIN";
 
@@ -39,7 +45,7 @@ export default async function AdminMediasPage({
     const nextUsage = overrides.usage ?? usage;
     if (nextQ) query.set("q", nextQ);
     if (nextUsage !== "all") query.set("usage", nextUsage);
-    if ((overrides.page ?? page) > 1) query.set("page", String(overrides.page ?? page));
+    if ((overrides.page ?? safePage) > 1) query.set("page", String(overrides.page ?? safePage));
     const queryString = query.toString();
     return queryString ? `/admin/medias?${queryString}` : "/admin/medias";
   };
@@ -49,7 +55,7 @@ export default async function AdminMediasPage({
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Bibliothèque de médias</h1>
         <p className="mt-1 text-sm text-muted-foreground" role="status">
-          {total} média{total > 1 ? "s" : ""} — page {page} sur {totalPages}
+          {total} média{total > 1 ? "s" : ""} — page {safePage} sur {totalPages}
         </p>
       </div>
 
@@ -58,7 +64,7 @@ export default async function AdminMediasPage({
       <div className="flex flex-wrap items-end gap-3">
         <form action="/admin/medias" method="get" className="flex flex-wrap items-end gap-2" aria-label="Rechercher">
           <div className="space-y-1">
-            <Label htmlFor="media-search">Rechercher (alt, crédit, clé)</Label>
+            <Label htmlFor="media-search">Rechercher un nom, une description ou un crédit</Label>
             <Input id="media-search" name="q" defaultValue={q} placeholder="mot-clé…" className="w-64" />
           </div>
           {usage !== "all" && <input type="hidden" name="usage" value={usage} />}
@@ -93,6 +99,7 @@ export default async function AdminMediasPage({
                   />
                 </span>
                 <div className="space-y-2 p-4">
+                  {media.originalFilename && <p className="break-words text-sm font-medium">{media.originalFilename}</p>}
                   <p className="text-sm font-medium">
                     {media.mimeType} · {formatBytes(media.byteSize)}
                     {media.width && media.height ? ` · ${media.width}×${media.height}` : ""}
@@ -106,15 +113,15 @@ export default async function AdminMediasPage({
                       {used > 0 ? `${used} usage${used > 1 ? "s" : ""}` : "Inutilisé"}
                     </Badge>
                     {media.usage.covers > 0 && <Badge variant="outline">Couverture ×{media.usage.covers}</Badge>}
-                    {media.usage.inline > 0 && <Badge variant="outline">Inline ×{media.usage.inline}</Badge>}
+                    {media.usage.inline > 0 && <Badge variant="outline">Dans un récit ×{media.usage.inline}</Badge>}
                     {media.usage.thumbnails > 0 && <Badge variant="outline">Miniature ×{media.usage.thumbnails}</Badge>}
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(media.createdAt)}
                   </p>
                   {isAdmin && (used === 0 ? <DeleteMediaButton id={media.id} /> : (
-                    <p className="text-xs text-muted-foreground">
-                      Suppression impossible : média référencé.
+                    <p className="text-sm text-muted-foreground">
+                      Média utilisé. Retirez ses références avant de le supprimer.
                     </p>
                   ))}
                 </div>
@@ -124,8 +131,16 @@ export default async function AdminMediasPage({
         </ul>
       ) : (
         <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground" role="status">
-          Aucun média ici : téléversez une image pour commencer.
+          {q || usage !== "all" ? "Aucun média ne correspond. Changez les filtres pour élargir la liste." : "Aucun média ici. Téléversez une image pour commencer."}
         </p>
+      )}
+      {totalPages > 1 && (
+        <Pagination aria-label="Pagination des médias">
+          <PaginationContent>
+            {safePage > 1 && <PaginationItem><PaginationPrevious href={href({ page: safePage - 1 })} /></PaginationItem>}
+            {safePage < totalPages && <PaginationItem><PaginationNext href={href({ page: safePage + 1 })} /></PaginationItem>}
+          </PaginationContent>
+        </Pagination>
       )}
     </div>
   );

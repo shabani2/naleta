@@ -14,9 +14,6 @@ export default async function NewArticlePage(): Promise<React.JSX.Element> {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Nouvel article</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Créez un brouillon : le corps, la couverture et les réglages se complètent ensuite.
-        </p>
       </div>
       {categories.length > 0 ? (
         <NewArticleForm categories={categories} />

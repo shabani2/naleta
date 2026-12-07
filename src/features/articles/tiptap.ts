@@ -104,7 +104,7 @@ function validateImageNode(node: Record<string, unknown>, state: WalkState): voi
     throw new BodyValidationError("Image inline invalide : sélectionnez une image de la bibliothèque");
   }
   const src = attrs["src"];
-  if (src !== undefined && src !== inlineMediaUrl(assetId)) {
+  if (src !== undefined && src !== null && src !== inlineMediaUrl(assetId)) {
     throw new BodyValidationError("Image inline : source externe interdite, utilisez la bibliothèque");
   }
   const alt = attrs["alt"];

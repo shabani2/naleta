@@ -34,14 +34,22 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage(): Promise<React.JSX.Element> {
   const site = await getSiteIdentity();
-  const [{ items }, portraitsResult, videosResult] = await Promise.all([
+  const [{ items }, featuredResult, portraitsResult, featuredPortraits, videosResult, featuredVideos] = await Promise.all([
     listPublic({ page: 1, pageSize: 7 }),
+    listPublic({ page: 1, pageSize: 1, featuredOnly: true }),
     listPublicPortraits({ page: 1, pageSize: 3 }).catch(() => ({ items: [] as never[] })),
+    listPublicPortraits({ page: 1, pageSize: 3, featuredOnly: true }).catch(() => ({ items: [] as never[] })),
     listPublicVideos({ page: 1, pageSize: 3 }).catch(() => ({ items: [] as never[] })),
+    listPublicVideos({ page: 1, pageSize: 3, featuredOnly: true }).catch(() => ({ items: [] as never[] })),
   ]);
-  const portraits = portraitsResult.items as Parameters<typeof PortraitCard>[0]["portrait"][];
-  const videos = videosResult.items as Parameters<typeof VideoCard>[0]["video"][];
-  const [hero, ...rest] = items;
+  const portraits = [...featuredPortraits.items, ...portraitsResult.items]
+    .filter((portrait, index, all) => all.findIndex((item) => item.id === portrait.id) === index)
+    .slice(0, 3) as Parameters<typeof PortraitCard>[0]["portrait"][];
+  const videos = [...featuredVideos.items, ...videosResult.items]
+    .filter((video, index, all) => all.findIndex((item) => item.id === video.id) === index)
+    .slice(0, 3) as Parameters<typeof VideoCard>[0]["video"][];
+  const hero = featuredResult.items[0] ?? items[0];
+  const rest = items.filter((article) => article.id !== hero?.id).slice(0, 6);
   const secondary = rest.slice(0, 2);
   const latest = rest.slice(2);
 

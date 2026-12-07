@@ -470,24 +470,31 @@ export async function reopenPortraitToDraft(
   }));
 }
 
-/** Supprime un brouillon jamais publié (admin uniquement). */
+/** Supprime un brouillon inédit sans référence éditoriale (admin uniquement). */
 export async function deletePortrait(
   user: SessionUser,
   id: string,
 ): Promise<ServiceResult<{ id: string }>> {
   const no = denied(user, "article.delete");
   if (no) return no;
-  const current = await db.portrait.findUnique({ where: { id } });
-  if (!current) return { ok: false, error: fail("not_found", "Portrait introuvable") };
-  if (current.status !== "DRAFT" || current.firstPublishedAt) {
-    return {
-      ok: false,
-      error: fail("conflict", "Suppression réservée aux brouillons jamais publiés : archivez sinon"),
-    };
-  }
   try {
-    await db.$transaction(async (tx) => {
-      await tx.articlePortrait.deleteMany({ where: { portraitId: id } });
+    return await db.$transaction(async (tx): Promise<ServiceResult<{ id: string }>> => {
+      // Sérialiser la suppression avec les transitions et modifications de liaisons.
+      await tx.$queryRaw`SELECT id FROM "Portrait" WHERE id = ${id} FOR UPDATE`;
+      const current = await tx.portrait.findUnique({
+        where: { id },
+        include: { _count: { select: { articles: true, videos: true } }, conversion: { select: { id: true } } },
+      });
+      if (!current) return { ok: false, error: fail("not_found", "Portrait introuvable") };
+      if (current.firstPublishedAt) {
+        return { ok: false, error: fail("conflict", "Portrait déjà publié. Conservez-le dans les brouillons ou les archives.") };
+      }
+      if (current.status !== "DRAFT") {
+        return { ok: false, error: fail("conflict", "Suppression impossible dans cet état. Repassez le portrait en brouillon.") };
+      }
+      if (current._count.articles || current._count.videos || current.conversion) {
+        return { ok: false, error: fail("conflict", "Portrait lié à un contenu. Retirez ses liaisons avant de le supprimer.") };
+      }
       await tx.portrait.delete({ where: { id } });
       await audit(tx, {
         action: "article.deleted",
@@ -496,8 +503,8 @@ export async function deletePortrait(
         actorId: user.id,
         metadata: { slug: current.slug },
       });
+      return { ok: true, data: { id } };
     });
-    return { ok: true, data: { id } };
   } catch {
     return { ok: false, error: fail("conflict", "Suppression impossible : portrait référencé") };
   }

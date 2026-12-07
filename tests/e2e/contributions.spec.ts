@@ -8,7 +8,7 @@ async function login(page: Page, role: "ADMIN" | "EDITOR") {
   // Chaque acteur s’authentifie avec sa propre session de navigateur.
   await page.context().clearCookies();
   await page.goto("/connexion");
-  await page.getByLabel(/email/i).fill(email); await page.getByLabel(/mot de passe/i).fill(password);
+  await page.getByLabel(/email/i).fill(email); await page.getByLabel("Mot de passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: /se connecter/i }).click(); await expect(page).toHaveURL(/\/admin/);
 }
 

@@ -21,6 +21,7 @@ import {
   listPublishedVideosForArticle,
   listPublicVideos,
   publishVideo,
+  reopenVideoToDraft,
   setVideoArticles,
   setVideoPortraits,
   submitVideoForReview,
@@ -156,6 +157,7 @@ describeDb("workflow vidéos + bibliothèque (PostgreSQL de test)", () => {
     });
     expect(article.ok).toBe(true);
     if (!article.ok) return;
+    expect((await updateVideo(admin, id, { thumbnailMediaId: articleMedia.id, expectedVersion: await currentVersion(id) })).ok).toBe(true);
     const withCover = await updateArticle(admin, article.data.id, {
       coverMediaId: articleMedia.id,
       expectedVersion: article.data.version,
@@ -206,6 +208,23 @@ describeDb("workflow vidéos + bibliothèque (PostgreSQL de test)", () => {
     if (!archived.ok) return;
     const deleted = await deleteVideo(admin, id);
     expect(deleted.ok).toBe(false);
+  });
+
+  it("conserve la miniature facultative et exige son texte alternatif lorsqu’elle existe", async () => {
+    const created = await createVideo(admin, { title: "Un sujet sans miniature", excerpt: "Une vidéo externe.", sourceUrl: "https://vimeo.com/123456789", categoryId, descriptionJson: body("Description du sujet.") });
+    expect(created.ok).toBe(true); if (!created.ok) throw Error("Vidéo absente");
+    const id = created.data.id;
+    expect((await submitVideoForReview(admin, id, await currentVersion(id))).ok).toBe(true);
+    expect((await publishVideo(admin, id, await currentVersion(id))).ok).toBe(true);
+    expect((await archiveVideo(admin, id, await currentVersion(id))).ok).toBe(true);
+    expect((await reopenVideoToDraft(admin, id, await currentVersion(id))).ok).toBe(true);
+    const image = await prisma.mediaAsset.create({ data: { id: randomUUID(), storageKey: `test/${randomUUID()}.png`, mimeType: "image/png", byteSize: 1, uploaderId: admin.id } });
+    expect((await updateVideo(admin, id, { thumbnailMediaId: image.id, expectedVersion: await currentVersion(id) })).ok).toBe(true);
+    expect((await submitVideoForReview(admin, id, await currentVersion(id))).ok).toBe(true);
+    expect((await publishVideo(admin, id, await currentVersion(id))).ok).toBe(false);
+    expect((await prisma.video.findUniqueOrThrow({ where: { id } })).status).toBe("IN_REVIEW");
+    expect((await updateVideo(admin, id, { thumbnailAltText: "Vue du sujet", expectedVersion: await currentVersion(id) })).ok).toBe(true);
+    expect((await publishVideo(admin, id, await currentVersion(id))).ok).toBe(true);
   });
 
   it("bibliothèque : suppression gardée (couverture, inline) et reprise fichier", async () => {

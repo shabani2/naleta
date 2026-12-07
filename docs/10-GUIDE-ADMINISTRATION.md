@@ -4,7 +4,7 @@
 
 1. Ouvrir `/connexion` avec les identifiants transmis par un canal privé.
 2. Si le mot de passe est temporaire, le remplacer avant tout accès interne.
-   Le nouveau secret contient 14 à 128 caractères. Une phrase unique ou un secret
+   Le nouveau secret contient 8 à 128 caractères. Une phrase unique ou un secret
    de gestionnaire de mots de passe convient. Reconnexion après changement.
 3. Créer un article, portrait ou une vidéo. Enregistrer les champs et le corps,
    renseigner les images et leurs textes alternatifs, puis soumettre en relecture.

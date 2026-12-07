@@ -36,13 +36,12 @@ export function ContributionForm({ idempotencyKey }: { idempotencyKey: string })
     const props = {
       id: name, name, required, maxLength, minLength, value: values[name],
       onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValues((previous) => ({ ...previous, [name]: event.target.value })),
-      "aria-invalid": !!error, "aria-describedby": `${name}-help${error ? ` ${name}-error` : ""}`,
+      "aria-invalid": !!error, "aria-describedby": error ? `${name}-error` : undefined,
       autoComplete: name === "submitterEmail" ? "email" : name === "submitterName" ? "name" : "off",
     };
     return <div className="space-y-2" key={name}>
       <Label htmlFor={name}>{fields[name]}{required ? " *" : ""}</Label>
       {name === "storyText" ? <Textarea {...props} rows={10} /> : <Input {...props} type={name === "submitterEmail" ? "email" : "text"} />}
-      <p id={`${name}-help`} className="text-sm text-muted-foreground">{name === "storyText" ? `${values.storyText.length} / 10 000 caractères. Minimum : 100.` : `${minLength ? `${minLength} caractères minimum. ` : ""}${maxLength} caractères maximum.`}</p>
       {error && <p id={`${name}-error`} className="text-sm text-destructive">{error}</p>}
     </div>;
   };
@@ -75,13 +74,10 @@ export function ContributionForm({ idempotencyKey }: { idempotencyKey: string })
     </fieldset>
     <fieldset className="space-y-5 rounded-xl border bg-card p-5 md:p-6" disabled={pending}>
       <legend className="px-1 font-display text-xl font-semibold">Vos coordonnées privées</legend>
-      <p className="text-sm text-muted-foreground">L’équipe utilise ces coordonnées pour vérifier votre récit et vous recontacter.</p>
       {field("submitterName", true, 120, 2)}{field("submitterEmail", true, 254)}
     </fieldset>
     <fieldset className="space-y-4 rounded-xl border bg-card p-5 md:p-6" disabled={pending}>
       <legend className="px-1 font-display text-xl font-semibold">Vos accords</legend>
-      <p className="text-sm">Votre proposition et vos coordonnées sont conservées pour le traitement éditorial.</p>
-      <p className="text-sm">Vous pouvez demander leur rectification ou leur suppression auprès de la rédaction.</p>
       <div className="flex min-h-11 items-center gap-3">
         <Checkbox id="rightsConfirmed" name="rightsConfirmed" value="on" checked={rights} onCheckedChange={(value) => setRights(value === true)} required aria-invalid={!!state.fieldErrors?.rightsConfirmed} aria-describedby={state.fieldErrors?.rightsConfirmed ? "rights-error" : undefined} />
         <Label htmlFor="rightsConfirmed" className="leading-relaxed">Je détiens les droits du récit et l’accord des personnes citées. *</Label>

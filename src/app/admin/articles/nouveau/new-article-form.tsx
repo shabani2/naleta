@@ -30,7 +30,6 @@ export function NewArticleForm({ categories }: { categories: { id: string; name:
       <div className="space-y-2">
         <Label htmlFor="title">Titre *</Label>
         <Input id="title" name="title" required maxLength={150} placeholder="Titre de l'histoire" />
-        <p className="text-xs text-muted-foreground">150 caractères maximum.</p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="categoryId">Rubrique *</Label>
@@ -50,7 +49,6 @@ export function NewArticleForm({ categories }: { categories: { id: string; name:
       <div className="space-y-2">
         <Label htmlFor="excerpt">Chapô *</Label>
         <Textarea id="excerpt" name="excerpt" required maxLength={300} placeholder="Résumé de l'histoire en une ou deux phrases." />
-        <p className="text-xs text-muted-foreground">300 caractères maximum.</p>
       </div>
       <Button type="submit" disabled={pending}>
         {pending ? "Création…" : "Créer le brouillon"}

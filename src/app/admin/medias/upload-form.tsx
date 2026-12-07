@@ -45,9 +45,6 @@ export function MediaUploadForm(): React.JSX.Element {
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="rounded-xl border bg-card p-5" aria-label="Ajouter une image">
       <h2 className="font-display text-xl font-semibold">Ajouter une image</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        JPEG, PNG ou WebP, 5 Mo maximum. Ajoutez un texte alternatif pour la réutiliser sans ressaisie.
-      </p>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="media-file">Fichier *</Label>

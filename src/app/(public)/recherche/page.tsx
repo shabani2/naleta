@@ -35,7 +35,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-6">
     <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">La bibliothèque</p>
     <h1 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-5xl">Rechercher un récit</h1>
-    <p className="mt-4 max-w-2xl text-muted-foreground">Explorez les histoires, les talents et les vidéos de Naleta Story.</p>
     <SearchForm key={rawSearchHref(params)} filters={filters} categories={categories} error={!parsed.success} />
     {!parsed.success && <Alert variant="destructive" className="mt-6" role="alert"><AlertDescription>Filtres invalides. Corrigez les champs ou réinitialisez la recherche.</AlertDescription></Alert>}
     {unknownCategory && <Alert className="mt-6" role="status"><AlertDescription>Cette rubrique est indisponible. Choisissez une rubrique proposée.</AlertDescription></Alert>}

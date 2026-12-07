@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { loginAction } from "./actions";
 
@@ -35,10 +36,9 @@ export function LoginForm({ next }: { next: string }): React.JSX.Element {
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">Mot de passe</Label>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           maxLength={512}
@@ -47,9 +47,6 @@ export function LoginForm({ next }: { next: string }): React.JSX.Element {
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Connexion…" : "Se connecter"}
       </Button>
-      <p className="text-center text-xs text-muted-foreground">
-        Accès réservé à l’équipe de rédaction. Aucun compte public.
-      </p>
     </form>
   );
 }

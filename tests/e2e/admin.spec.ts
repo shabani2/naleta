@@ -6,7 +6,7 @@ import type { Prisma } from "@prisma/client";
 const adminEmail = process.env["E2E_ADMIN_EMAIL"] ?? "";
 const adminPassword = process.env["E2E_ADMIN_PASSWORD"] ?? "";
 async function login(page: Page, email: string, password: string) {
-  await page.goto("/connexion"); await page.getByLabel(/email/i).fill(email); await page.getByLabel(/mot de passe/i).fill(password); await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.goto("/connexion"); await page.getByLabel(/email/i).fill(email); await page.getByLabel("Mot de passe", { exact: true }).fill(password); await page.getByRole("button", { name: "Se connecter" }).click();
 }
 test.beforeAll(() => { if (!new URL(process.env["DATABASE_URL"] ?? "").pathname.startsWith("/naleta_test")) throw new Error("Base de test requise."); });
 test.afterAll(async () => { await db.$disconnect(); });

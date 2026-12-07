@@ -1,6 +1,7 @@
 "use client";
 
 import { uploadMedia } from "@/features/media/upload-client";
+import { serializeEditorDocument } from "@/features/articles/editor-document";
 
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
@@ -76,7 +77,7 @@ interface LinkedContent {
   id: string;
   title: string;
   slug: string;
-  status: string;
+  status: EditorVideo["status"];
 }
 
 const STATUS_LABEL: Record<EditorVideo["status"], string> = {
@@ -226,7 +227,7 @@ export function VideoEditor({
     if (!editor) return;
     const result = await updateVideoBodyAction({
       id: video.id,
-      descriptionJson: editor.getJSON(),
+      descriptionJson: serializeEditorDocument(editor.getJSON()),
       expectedVersion: version,
     });
     if (result.error) {
@@ -299,9 +300,9 @@ export function VideoEditor({
           {video.status === "DRAFT" && (
             <Button
               type="button"
-              onClick={() => void runWorkflow(submitVideoAction, "Vidéo soumise en relecture")}
+              onClick={() => void runWorkflow(submitVideoAction, "Vidéo envoyée en relecture")}
             >
-              Soumettre en relecture
+              Envoyer en relecture
             </Button>
           )}
           {video.status === "IN_REVIEW" && isAdmin && (
@@ -446,9 +447,6 @@ export function VideoEditor({
 
           <section aria-label="Histoires liées" className="space-y-3 pt-4">
             <h2 className="font-display text-xl font-semibold">Histoires liées</h2>
-            <p className="text-sm text-muted-foreground">
-              Visible publiquement seulement si la vidéo et l’histoire sont publiées.
-            </p>
             {candidateArticles.length > 0 ? (
               <ul className="space-y-2">
                 {candidateArticles.map((article) => (
@@ -469,7 +467,7 @@ export function VideoEditor({
                     />
                     <label htmlFor={`link-article-${article.id}`} className="text-sm">
                       <span className="block font-medium">{article.title}</span>
-                      <span className="text-muted-foreground">{article.status} · /{article.slug}</span>
+                      <span className="text-muted-foreground">{STATUS_LABEL[article.status]} · /{article.slug}</span>
                     </label>
                   </li>
                 ))}
@@ -483,9 +481,6 @@ export function VideoEditor({
 
           <section aria-label="Portraits liés" className="space-y-3 pt-2">
             <h2 className="font-display text-xl font-semibold">Portraits liés</h2>
-            <p className="text-sm text-muted-foreground">
-              Visible publiquement seulement si la vidéo et le portrait sont publiés.
-            </p>
             {candidatePortraits.length > 0 ? (
               <ul className="space-y-2">
                 {candidatePortraits.map((portrait) => (
@@ -506,7 +501,7 @@ export function VideoEditor({
                     />
                     <label htmlFor={`link-portrait-${portrait.id}`} className="text-sm">
                       <span className="block font-medium">{portrait.title}</span>
-                      <span className="text-muted-foreground">{portrait.status} · /{portrait.slug}</span>
+                      <span className="text-muted-foreground">{STATUS_LABEL[portrait.status]} · /{portrait.slug}</span>
                     </label>
                   </li>
                 ))}
@@ -648,7 +643,7 @@ export function VideoEditor({
                 className="aspect-video w-full rounded-md object-cover"
               />
             ) : (
-              <p className="text-sm text-muted-foreground">Aucune miniature : téléversez une image JPEG, PNG ou WebP (5 Mo maximum). Sans miniature, la liste affiche un visuel neutre.</p>
+              <p className="text-sm text-muted-foreground">Miniature absente. Ajoutez un JPEG, PNG ou WebP de 5 Mo maximum.</p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" disabled={!editable || uploading} asChild>
@@ -673,9 +668,6 @@ export function VideoEditor({
                 </Button>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Pensez à enregistrer les réglages après un téléversement ou un retrait.
-            </p>
           </div>
 
           {video.status === "PUBLISHED" && (

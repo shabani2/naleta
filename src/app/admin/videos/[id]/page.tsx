@@ -6,7 +6,7 @@ import { listActiveCategories } from "@/features/categories/service";
 import { listAdmin } from "@/features/articles/service";
 import { listAdminPortraits } from "@/features/portraits/service";
 import { listLinkedArticles, listLinkedPortraits } from "@/features/videos/service";
-import { getSessionUser, requireStaff } from "@/lib/session";
+import { requireStaff } from "@/lib/session";
 import { EditorVideo, VideoEditor } from "./editor-client";
 
 export const dynamic = "force-dynamic";
@@ -23,14 +23,12 @@ export default async function EditVideoPage({
 }): Promise<React.JSX.Element> {
   const user = await requireStaff();
   const { id } = await params;
-  const session = await getSessionUser();
   const video = await db.video
     .findUnique({
       where: { id },
       include: { thumbnailMedia: { select: { id: true, altText: true, credit: true } } },
-    })
-    .catch(() => null);
-  if (!video || !session) notFound();
+    });
+  if (!video) notFound();
   const [categories, articlesResult, portraitsResult] = await Promise.all([
     listActiveCategories().catch(() => []),
     listAdmin(user, { page: 1, pageSize: 20 }).catch(() => ({
@@ -79,13 +77,6 @@ export default async function EditVideoPage({
         <h1 className="font-display line-clamp-2 text-2xl font-bold tracking-tight md:text-3xl">
           {video.title}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {video.status === "DRAFT"
-            ? "Brouillon : modifiez, enregistrez, puis soumettez en relecture."
-            : video.status === "IN_REVIEW"
-              ? "En relecture : seul un administrateur peut modifier ou publier."
-              : "Lecture seule : retirez la vidéo de la publication pour la modifier."}
-        </p>
       </div>
       <VideoEditor
         video={dto}

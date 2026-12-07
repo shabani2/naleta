@@ -21,7 +21,7 @@ test.describe.configure({ mode: "serial" });
 async function loginAs(page: Page, email: string, password: string): Promise<void> {
   await page.goto("/connexion");
   await page.getByLabel(/email/i).fill(email);
-  await page.getByLabel(/mot de passe/i).fill(password);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: /se connecter/i }).click();
   await expect(page).toHaveURL(/\/admin/);
 }

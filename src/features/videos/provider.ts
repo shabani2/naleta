@@ -78,6 +78,7 @@ export function normalizeVideoUrl(input: unknown): NormalizedVideo | null {
     return null;
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  if (url.username || url.password || url.port) return null;
   const youtubeId = youtubeIdFromUrl(url);
   if (youtubeId) {
     return {

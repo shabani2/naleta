@@ -66,6 +66,7 @@ model Category {
 model MediaAsset {
   id         String   @id
   storageKey String   @unique
+  originalFilename String? @db.VarChar(180)
   mimeType   String
   byteSize   Int
   width      Int?
@@ -90,6 +91,7 @@ model MediaUpload {
   storageKey String @unique
   byteSize Int
   mimeType String
+  originalFilename String? @db.VarChar(180)
   altText String?
   credit String?
   expiresAt DateTime

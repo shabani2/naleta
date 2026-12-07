@@ -47,7 +47,7 @@ export function DeleteMediaButton({ id }: { id: string }): React.JSX.Element {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Supprimer ce média ?</AlertDialogTitle>
+          <AlertDialogTitle>Supprimer ce média ?</AlertDialogTitle>
           <AlertDialogDescription>
             Le fichier sera définitivement effacé. Les médias référencés par un contenu
             ne peuvent pas être supprimés.
