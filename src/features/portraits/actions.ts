@@ -161,13 +161,13 @@ export async function reopenPortraitAction(id: string, expectedVersion: number):
   return {};
 }
 
-export async function deletePortraitAction(id: string): Promise<ActionState> {
+export async function deletePortraitAction(id: string, expectedVersion: number): Promise<ActionState> {
   const user = await getSessionUser();
   if (!user) return { error: "Connexion requise." };
   const { getInternalPortraitById } = await import("@/features/portraits/service");
   const current = await getInternalPortraitById(user, id);
   const slug = current.ok ? current.data.slug : undefined;
-  const result = await deletePortrait(user, id);
+  const result = await deletePortrait(user, id, expectedVersion);
   if (!result.ok) return toState(result);
   revalidatePortraitPaths(slug);
   redirect("/admin/portraits");

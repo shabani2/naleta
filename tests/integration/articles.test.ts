@@ -9,6 +9,7 @@ import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
+import { updateCategory } from "@/features/categories/service";
 import { hashPassword } from "@/lib/password";
 import {
   archive,
@@ -151,7 +152,40 @@ describeDb("workflow articles (PostgreSQL de test)", () => {
     const reopened = await reopenToDraft(admin, id, archived.data.version);
     expect(reopened.ok).toBe(true);
     if (!reopened.ok) return;
-    const deleted = await deleteDraft(admin, id, );
+    const deleted = await deleteDraft(admin, id, reopened.data.version);
     expect(deleted.ok).toBe(false);
   });
+  it("refuse une suppression demandée sur une version devenue obsolète", async () => {
+    const created = await createDraft(admin, {
+      title: `Brouillon ${randomUUID()}`, excerpt: "Chapô de test", categoryId,
+      bodyJson: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Corps de test" }] }] },
+    });
+    if (!created.ok) throw new Error(created.error.message);
+    const { id, version } = created.data;
+    let notifyLocked!: () => void;
+    let release!: () => void;
+    const locked = new Promise<void>((done) => { notifyLocked = done; });
+    const gate = new Promise<void>((done) => { release = done; });
+    const transition = prisma.$transaction(async (tx) => {
+      await tx.article.update({ where: { id }, data: { status: "IN_REVIEW", version: { increment: 1 } } });
+      notifyLocked();
+      await gate;
+    });
+    await Promise.race([locked, transition]);
+    const deletion = deleteDraft(admin, id, version);
+    release();
+    await transition;
+    await expect(deletion).resolves.toMatchObject({ ok: false, error: { code: "conflict" } });
+    await expect(prisma.article.findUnique({ where: { id } })).resolves.toMatchObject({ status: "IN_REVIEW" });
+  });
+
+  it("distingue une description de rubrique absente et une description effacée", async () => {
+    const set = await updateCategory(admin, categoryId, { description: "Description présente." });
+    expect(set).toMatchObject({ ok: true, data: { description: "Description présente." } });
+    const unchanged = await updateCategory(admin, categoryId, {});
+    expect(unchanged).toMatchObject({ ok: true, data: { description: "Description présente." } });
+    const cleared = await updateCategory(admin, categoryId, { description: "  " });
+    expect(cleared).toMatchObject({ ok: true, data: { description: null } });
+  });
+
 });

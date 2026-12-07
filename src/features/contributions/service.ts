@@ -8,6 +8,7 @@ import { can, type SessionUser } from "@/lib/permissions";
 import { newId, slugify, uniqueSlug } from "@/lib/slug";
 
 import { scheduleContributionMail } from "@/features/notifications/schedule";
+import { enqueueContributionMail, type MailTicket } from "@/features/notifications/outbox";
 import { getEnv } from "@/lib/env";
 
 import { isUniqueError, VersionConflictError } from "@/features/articles/service";
@@ -48,11 +49,6 @@ function denied(user: SessionUser, action: Parameters<typeof can>[1]): ServiceRe
   return null;
 }
 
-async function pruneAttempts(): Promise<void> {
-  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  await db.loginAttempt.deleteMany({ where: { createdAt: { lt: cutoff } } }).catch(() => undefined);
-}
-
 export interface SubmitResult {
   reference: string;
   duplicate: boolean;
@@ -87,13 +83,17 @@ export async function submitContribution(
   const mailKey = env.MAIL_ENABLED
     ? `contrib-mail:${createHmac("sha256", env.AUTH_SECRET).update(input.submitterEmail.toLowerCase()).digest("hex")}`
     : null;
-  const key = hashKey(`contrib|${ip || "unknown"}`);
-  await pruneAttempts();
+  const anonymousOrigin = !ip || ip === "unknown";
+  const key = anonymousOrigin
+    ? `contrib-contact:${createHmac("sha256", env.AUTH_SECRET).update(input.submitterEmail.toLowerCase()).digest("hex")}`
+    : hashKey(`contrib|${ip}`);
+  const fallbackKey = "contrib:unknown-origin";
   const windowStart = new Date(Date.now() - WINDOW_MS);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const outcome = await db.$transaction(async (tx) => {
         // Verrou transactionnel : quota et idempotence sérialisés par origine.
+        if (anonymousOrigin) await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${fallbackKey}, 0))::text AS locked`;
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))::text AS locked`;
         const existing = await tx.contribution.findUnique({
           where: { idempotencyKey: input.idempotencyKey },
@@ -102,6 +102,7 @@ export async function submitContribution(
         if (existing) return { reference: existing.publicReference, duplicate: true } as const;
         const recent = await tx.loginAttempt.count({ where: { key, createdAt: { gte: windowStart } } });
         if (recent >= MAX_PER_HOUR) return null;
+        if (anonymousOrigin && await tx.loginAttempt.count({ where: { key: fallbackKey, createdAt: { gte: windowStart } } }) >= 60) return null;
         const row = await tx.contribution.create({
           data: {
             id: newId(),
@@ -121,7 +122,10 @@ export async function submitContribution(
           },
           select: { id: true, publicReference: true },
         });
-        await tx.loginAttempt.create({ data: { id: newId(), key } });
+        await tx.loginAttempt.createMany({ data: [
+          { id: newId(), key },
+          ...(anonymousOrigin ? [{ id: newId(), key: fallbackKey }] : []),
+        ] });
         await audit(tx, {
           action: "contribution.received",
           entityType: "Contribution",
@@ -137,14 +141,13 @@ export async function submitContribution(
             sendReceipt = true;
           }
         }
-        return { reference: row.publicReference, id: row.id, duplicate: false, sendReceipt } as const;
+        const tickets: MailTicket[] = [];
+        if (sendReceipt) tickets.push(await enqueueContributionMail(tx, row.id, "received"));
+        if (env.MAIL_ENABLED && env.MAIL_ADMIN_TO) tickets.push(await enqueueContributionMail(tx, row.id, "new-for-admin"));
+        return { reference: row.publicReference, duplicate: false, tickets } as const;
       });
       if (!outcome) return { ok: false, error: fail("rate_limited", "Trop de propositions. Réessayez dans une heure.") };
-      if (env.MAIL_ENABLED && !outcome.duplicate) {
-        const { reference, id } = outcome;
-        if (outcome.sendReceipt) scheduleContributionMail({ kind: "received", reference, email: input.submitterEmail });
-        if (env.MAIL_ADMIN_TO) scheduleContributionMail({ kind: "new-for-admin", reference, id, email: env.MAIL_ADMIN_TO });
-      }
+      if (!outcome.duplicate) for (const ticket of outcome.tickets) scheduleContributionMail(ticket);
       return { ok: true, data: { reference: outcome.reference, duplicate: outcome.duplicate } };
     } catch (error) {
       if (isUniqueError(error)) {
@@ -213,7 +216,8 @@ export async function listContributions(
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       skip: (safePage - 1) * pageSize,
       take: pageSize,
-      include: {
+      select: {
+        id: true, publicReference: true, kind: true, title: true, status: true, createdAt: true, updatedAt: true,
         assignedTo: { select: { displayName: true } },
         _count: { select: { notes: true } },
         conversion: { select: { id: true } },
@@ -228,7 +232,8 @@ export async function listContributions(
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     skip: (resolvedPage - 1) * pageSize,
     take: pageSize,
-    include: {
+    select: {
+      id: true, publicReference: true, kind: true, title: true, status: true, createdAt: true, updatedAt: true,
       assignedTo: { select: { displayName: true } },
       _count: { select: { notes: true } },
       conversion: { select: { id: true } },
@@ -365,7 +370,7 @@ export async function assignContribution(
   }
   const current = await db.contribution.findUnique({ where: { id } });
   if (!current) return { ok: false, error: fail("not_found", "Proposition introuvable. Revenez à la liste.") };
-  let assigneeEmail: string | null = null;
+  let notifyAssigneeId: string | null = null;
   if (parsed.data.assigneeId) {
     const assignee = await db.user.findFirst({
       where: { id: parsed.data.assigneeId, isActive: true, role: { in: ["ADMIN", "EDITOR"] } },
@@ -373,10 +378,10 @@ export async function assignContribution(
     if (!assignee) {
       return { ok: false, error: fail("validation", "Membre indisponible. Choisissez un membre actif.") };
     }
-    if (current.assignedToId !== assignee.id) assigneeEmail = assignee.email;
+    if (current.assignedToId !== assignee.id) notifyAssigneeId = assignee.id;
   }
   try {
-    await db.$transaction(async (tx) => {
+    const ticket = await db.$transaction(async (tx) => {
       const bumped = await tx.contribution.updateMany({
         where: { id, version: parsed.data.expectedVersion, status: { in: ["RECEIVED", "IN_REVIEW", "NEEDS_INFO", "ACCEPTED"] } },
         data: {
@@ -392,10 +397,9 @@ export async function assignContribution(
         actorId: user.id,
         metadata: { assigned: parsed.data.assigneeId !== null },
       });
+      return getEnv().MAIL_ENABLED && notifyAssigneeId ? enqueueContributionMail(tx, id, "assigned", notifyAssigneeId) : null;
     });
-    if (assigneeEmail) scheduleContributionMail({
-      kind: "assigned", reference: current.publicReference, id, email: assigneeEmail,
-    });
+    if (ticket) scheduleContributionMail(ticket);
     return { ok: true, data: { id } };
   } catch (error) {
     if (error instanceof VersionConflictError) {
@@ -450,7 +454,7 @@ async function transitionContribution(
     return { ok: false, error: fail("validation", "Motif absent. Renseignez un motif interne.") };
   }
   try {
-    await db.$transaction(async (tx) => {
+    const ticket = await db.$transaction(async (tx) => {
       const bumped = await tx.contribution.updateMany({
         where: { id, version: expectedVersion, status: { in: from } },
         data: { status: to, resolutionReason, version: { increment: 1 } },
@@ -463,11 +467,10 @@ async function transitionContribution(
         actorId: user.id,
         metadata: { from: current.status, to },
       });
+      const kind = to === "NEEDS_INFO" ? "needs-info" : to === "ACCEPTED" ? "accepted" : to === "REJECTED" ? "rejected" : null;
+      return getEnv().MAIL_ENABLED && kind && current.submitterEmail ? enqueueContributionMail(tx, id, kind) : null;
     });
-    const kind = to === "NEEDS_INFO" ? "needs-info" : to === "ACCEPTED" ? "accepted" : to === "REJECTED" ? "rejected" : null;
-    if (kind && current.submitterEmail) scheduleContributionMail({
-      kind, reference: current.publicReference, email: current.submitterEmail,
-    });
+    if (ticket) scheduleContributionMail(ticket);
     return { ok: true, data: { id } };
   } catch (error) {
     if (error instanceof VersionConflictError) {

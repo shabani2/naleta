@@ -142,14 +142,14 @@ export async function reopenArticleAction(id: string, expectedVersion: number): 
   return {};
 }
 
-export async function deleteArticleAction(id: string): Promise<ActionState> {
+export async function deleteArticleAction(id: string, expectedVersion: number): Promise<ActionState> {
   const user = await getSessionUser();
   if (!user) return { error: "Connexion requise." };
   const current = await import("@/features/articles/service").then((m) =>
     m.getInternalById(user, id),
   );
   const slug = current.ok ? current.data.slug : undefined;
-  const result = await deleteDraft(user, id);
+  const result = await deleteDraft(user, id, expectedVersion);
   if (!result.ok) return toState(result);
   revalidateArticlePaths(slug);
   redirect("/admin/articles");

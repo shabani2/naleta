@@ -952,3 +952,12 @@ Les anciennes descriptions sont conservées pour la continuité.
 - Vérification manuelle : /apporter-mon-histoire ; /admin/contributions ; ouvrir
   un dossier, rectifier puis archiver. Reprendre F09 sur un dossier imaginé dédié.
   Application locale : http://localhost:3002. M4 reste soumis au propriétaire.
+
+
+## Suite de la revue de staging
+
+- Les suppressions article, portrait et vidéo vérifient statut, version et liaisons dans une transaction verrouillée ; les liaisons sont à retirer avant suppression.
+- La connexion n’utilise plus l’IP du formulaire, et le quota est réservé avant la vérification du mot de passe. Les tentatives expirées et les tickets d’upload ont une commande de purge par lots.
+- Pagination des listes publiques cohérente, description de rubrique effaçable, sitemap parcouru par lots et accueil sans comptages inutiles.
+- Notifications persistées dans la transaction. Reprise disponible via le guide d’exploitation ; aucune planification externe installée. Les migrations 0010–0011 sont additives.
+- À traiter séparément après mesure en préproduction : variantes d’images, budget de recherche, procédure vérifiée de restauration et de retour d’alias, politique de scan des dépendances.

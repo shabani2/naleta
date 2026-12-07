@@ -353,7 +353,9 @@ export function VideoEditor({
                   <AlertDialogCancel>Annuler</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => {
-                      void deleteVideoAction(video.id).catch(() => toast.error("Suppression impossible"));
+                      void deleteVideoAction(video.id, version).then((result) => {
+                        if (result.error) toast.error(result.error);
+                      }).catch(() => toast.error("Suppression impossible"));
                     }}
                   >
                     Supprimer

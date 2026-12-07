@@ -6,9 +6,10 @@ import { z } from "zod";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
-import { newId, normalizeEmail } from "@/lib/slug";
+import { normalizeEmail } from "@/lib/slug";
 import { verifyPassword } from "@/lib/password";
-import { hashKey } from "@/features/media/validation";
+import { releaseLoginAttempt, reserveLoginAttempt } from "@/lib/login-quota";
+import { trustedClientIp } from "@/lib/request-origin";
 
 declare module "next-auth" {
   interface Session {
@@ -35,22 +36,10 @@ declare module "next-auth/jwt" {
   }
 }
 
-const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
-const MAX_ATTEMPTS = 10;
-
 const credentialsSchema = z.object({
   email: z.string().trim().min(1).max(254),
   password: z.string().min(1).max(512),
 });
-
-async function pruneAttempts(): Promise<void> {
-  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  await db.loginAttempt.deleteMany({ where: { createdAt: { lt: cutoff } } }).catch(() => undefined);
-}
-
-function attemptKey(email: string, ip: string): string {
-  return hashKey(`${email}|${ip}`);
-}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: getEnv().AUTH_TRUST_HOST || process.env["NODE_ENV"] === "development",
@@ -68,53 +57,33 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Mot de passe", type: "password" },
-        ip: { label: "IP", type: "hidden" },
       },
-      async authorize(raw) {
+      async authorize(raw, request) {
         const parsed = credentialsSchema.safeParse(raw);
-        const email = normalizeEmail(String(parsed.success ? parsed.data.email : ""));
-        const ip = typeof raw?.ip === "string" ? raw.ip : "unknown";
-        const key = attemptKey(email || "invalid", ip);
-        await pruneAttempts();
-        const windowStart = new Date(Date.now() - ATTEMPT_WINDOW_MS);
-        const recent = await db.loginAttempt.count({
-          where: { key, createdAt: { gte: windowStart } },
-        });
-        if (!parsed.success || recent >= MAX_ATTEMPTS) {
-          if (parsed.success && email) {
-            await db.loginAttempt
-              .create({ data: { id: newId(), key } })
-              .catch(() => undefined);
-          }
-          // Message générique : ne révèle ni l'existence du compte ni le quota.
-          return null;
-        }
+        if (!parsed.success) return null;
+        const email = normalizeEmail(parsed.data.email);
+        const ip = trustedClientIp(request.headers, getEnv().CONTRIBUTION_TRUST_PROXY);
+        const reservation = await reserveLoginAttempt(email, ip);
+        if (!reservation) return null;
         const user = await db.user.findUnique({ where: { email } });
         const valid =
           user !== null &&
           user.isActive &&
           (await verifyPassword(parsed.data.password, user.passwordHash));
         if (!valid || !user) {
-          await db.$transaction(async (tx) => {
-            await tx.loginAttempt.create({ data: { id: newId(), key } });
-            await audit(tx, {
-              action: "auth.login_failed",
-              entityType: "User",
-              entityId: user?.id,
-              metadata: undefined,
-            });
+          await audit(db, {
+            action: "auth.login_failed",
+            entityType: "User",
+            entityId: user?.id,
           }).catch(() => undefined);
           return null;
         }
-        await db.$transaction(async (tx) => {
-          await tx.loginAttempt.deleteMany({ where: { key } });
-          await audit(tx, {
-            action: "auth.login_succeeded",
-            entityType: "User",
-            entityId: user.id,
-            actorId: user.id,
-            metadata: undefined,
-          });
+        await releaseLoginAttempt(reservation).catch(() => undefined);
+        await audit(db, {
+          action: "auth.login_succeeded",
+          entityType: "User",
+          entityId: user.id,
+          actorId: user.id,
         }).catch(() => undefined);
         return {
           id: user.id,

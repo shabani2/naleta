@@ -468,34 +468,41 @@ export async function reopenVideoToDraft(
 export async function deleteVideo(
   user: SessionUser,
   id: string,
+  expectedVersion: number,
 ): Promise<ServiceResult<{ id: string }>> {
-  const no = denied(user, "article.delete");
-  if (no) return no;
-  const current = await db.video.findUnique({ where: { id } });
-  if (!current) return { ok: false, error: fail("not_found", "Vidéo introuvable") };
-  if (current.status !== "DRAFT" || current.firstPublishedAt) {
-    return {
-      ok: false,
-      error: fail("conflict", "Suppression réservée aux brouillons jamais publiés : archivez sinon"),
-    };
+  const permissionError = denied(user, "article.delete");
+  if (permissionError) return permissionError;
+  if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+    return { ok: false, error: fail("validation", "Version invalide. Rechargez la fiche.") };
   }
-  try {
-    await db.$transaction(async (tx) => {
-      await tx.videoArticle.deleteMany({ where: { videoId: id } });
-      await tx.videoPortrait.deleteMany({ where: { videoId: id } });
-      await tx.video.delete({ where: { id } });
-      await audit(tx, {
-        action: "article.deleted",
-        entityType: "Video",
-        entityId: id,
-        actorId: user.id,
-        metadata: { slug: current.slug },
-      });
+  return db.$transaction(async (tx): Promise<ServiceResult<{ id: string }>> => {
+    // Verrouiller avant la lecture : les transitions et références concurrentes
+    // ne doivent pas invalider l'état vérifié avant la suppression.
+    await tx.$queryRaw`SELECT id FROM "Video" WHERE id = ${id} FOR UPDATE`;
+    const current = await tx.video.findUnique({
+      where: { id },
+      include: { _count: { select: { articles: true, portraits: true } } },
+    });
+    if (!current) return { ok: false, error: fail("not_found", "Vidéo introuvable") };
+    if (current.version !== expectedVersion) {
+      return { ok: false, error: fail("conflict", "Contenu modifié ailleurs. Rechargez la fiche.") };
+    }
+    if (current.status !== "DRAFT" || current.firstPublishedAt) {
+      return { ok: false, error: fail("conflict", "Suppression réservée aux brouillons jamais publiés.") };
+    }
+    if (Object.values(current._count).some((count) => count > 0)) {
+      return { ok: false, error: fail("conflict", "Brouillon lié à un contenu. Retirez d’abord ses liaisons.") };
+    }
+    await tx.video.delete({ where: { id } });
+    await audit(tx, {
+      action: "article.deleted",
+      entityType: "Video",
+      entityId: id,
+      actorId: user.id,
+      metadata: { slug: current.slug },
     });
     return { ok: true, data: { id } };
-  } catch {
-    return { ok: false, error: fail("conflict", "Suppression impossible : vidéo référencée") };
-  }
+  });
 }
 
 /**
@@ -756,4 +763,20 @@ export async function listAdminVideos(
     ok: true,
     data: { items, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
   };
+}
+
+const homeVideoSelect = {
+  id: true, slug: true, title: true, excerpt: true, provider: true, durationSeconds: true, thumbnailMediaId: true,
+  category: { select: { name: true } },
+  thumbnailMedia: { select: { altText: true } },
+} as const;
+export type VideoCardItem = Prisma.VideoGetPayload<{ select: typeof homeVideoSelect }>;
+
+export async function listHomeVideos(featuredOnly = false): Promise<VideoCardItem[]> {
+  return db.video.findMany({
+    where: { ...publishedFilter(new Date()), ...(featuredOnly ? { featured: true } : {}) },
+    select: homeVideoSelect,
+    orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+    take: 3,
+  });
 }

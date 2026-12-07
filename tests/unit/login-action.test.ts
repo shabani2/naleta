@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthError, CredentialsSignin } from "next-auth";
 
-const { signIn, headerList } = vi.hoisted(() => ({ signIn: vi.fn(), headerList: new Headers() }));
+const { signIn } = vi.hoisted(() => ({ signIn: vi.fn() }));
 vi.mock("@/auth", () => ({ signIn, signOut: vi.fn() }));
 // Charge les vraies classes Auth.js sans initialiser son environnement Next.js.
 vi.mock("next-auth", async () => import(new URL("../@auth/core/errors.js", import.meta.resolve("next-auth")).href));
-vi.mock("next/headers", () => ({ headers: async () => headerList }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 import { loginAction } from "@/app/(auth)/connexion/actions";
@@ -32,6 +31,7 @@ describe("connexion interne", () => {
     const state = await loginAction({}, credentials());
     expect(state.error).toBe("Connexion indisponible. Réessayez dans quelques instants.");
     expect(state.error).not.toContain("private infrastructure detail");
+    expect(signIn.mock.calls[0]?.[1]).not.toHaveProperty("ip");
   });
 
   it("laisse la redirection de connexion réussie atteindre Next.js", async () => {

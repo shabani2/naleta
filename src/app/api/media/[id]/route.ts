@@ -33,8 +33,17 @@ export async function GET(
   let file: Awaited<ReturnType<typeof readMediaFile>>;
   try {
     file = await readMediaFile(id);
-    if (!file) throw new Error("Absent");
-  } catch {
+  } catch (error) {
+    const missing = typeof error === "object" && error !== null &&
+      (("code" in error && error.code === "ENOENT") || ("name" in error && error.name === "NoSuchKey"));
+    if (!missing) {
+      console.error("[naleta-media] Stockage indisponible", { operation: "read" });
+      return NextResponse.json({ error: { code: "internal", message: "Média temporairement indisponible" } },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } });
+    }
+    file = null;
+  }
+  if (!file) {
     return NextResponse.json(
       { error: { code: "not_found", message: "Média introuvable" } },
       { status: 404 },

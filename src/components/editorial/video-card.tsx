@@ -3,10 +3,10 @@ import { Play } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatDuration, type PublicVideoItem } from "@/features/videos/service";
+import { formatDuration, type VideoCardItem } from "@/features/videos/service";
 
 /** Carte vidéo : miniature 16:9, bouton lecture visuel, titre, durée. */
-export function VideoCard({ video }: { video: PublicVideoItem }): React.JSX.Element {
+export function VideoCard({ video }: { video: VideoCardItem }): React.JSX.Element {
   const duration = formatDuration(video.durationSeconds);
   return (
     <Card className="overflow-hidden transition-shadow hover:shadow-md">

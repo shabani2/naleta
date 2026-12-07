@@ -1,25 +1,17 @@
 import { after } from "next/server";
+import { deliverContributionMail, type MailTicket } from "./outbox";
 
-import { getEnv } from "@/lib/env";
-import { sendContributionMail, smtpErrorKind, type ContributionMail } from "./email";
-
-/** Après la réponse : une panne SMTP ne remet pas en cause l'écriture réussie. */
-export function scheduleContributionMail(...events: ContributionMail[]): void {
-  const env = getEnv();
-  if (!env.MAIL_ENABLED || !events.length) return;
+/** L'événement reste en base si la tentative immédiate n'est pas planifiée. */
+export function scheduleContributionMail(...tickets: MailTicket[]): void {
+  if (!tickets.length) return;
   try {
     after(async () => {
-      await Promise.all(events.map(async (event) => {
-        try {
-          await sendContributionMail(env, event);
-          if (env.APP_ENV === "staging") console.info("[naleta-mail] SMTP accepted", { event: event.kind });
-        } catch (error) {
-          // Ne jamais écrire adresse, contenu, réponse SMTP ou secret dans les journaux.
-          console.error("[naleta-mail] Échec de remise au serveur SMTP", { event: event.kind, code: smtpErrorKind(error) });
-        }
-      }));
+      const results = await Promise.allSettled(tickets.map(({ id }) => deliverContributionMail(id)));
+      if (results.some((result) => result.status === "rejected")) {
+        console.error("[naleta-mail] File de notifications non traitée intégralement");
+      }
     });
   } catch {
-    console.error("[naleta-mail] Notification non planifiée");
+    console.error("[naleta-mail] Traitement immédiat non planifié");
   }
 }

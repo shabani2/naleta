@@ -10,11 +10,11 @@ import {
   FeaturedArticle,
 } from "@/components/editorial/article-card";
 import { getSiteIdentity } from "@/lib/site";
-import { listPublic } from "@/features/articles/service";
+import { listHomeArticles } from "@/features/articles/service";
 import { PortraitCard } from "@/components/editorial/portrait-card";
-import { listPublicPortraits } from "@/features/portraits/service";
+import { listHomePortraits } from "@/features/portraits/service";
 import { VideoCard } from "@/components/editorial/video-card";
-import { listPublicVideos } from "@/features/videos/service";
+import { listHomeVideos } from "@/features/videos/service";
 
 export const dynamic = "force-dynamic";
 
@@ -34,21 +34,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage(): Promise<React.JSX.Element> {
   const site = await getSiteIdentity();
-  const [{ items }, featuredResult, portraitsResult, featuredPortraits, videosResult, featuredVideos] = await Promise.all([
-    listPublic({ page: 1, pageSize: 7 }),
-    listPublic({ page: 1, pageSize: 1, featuredOnly: true }),
-    listPublicPortraits({ page: 1, pageSize: 3 }).catch(() => ({ items: [] as never[] })),
-    listPublicPortraits({ page: 1, pageSize: 3, featuredOnly: true }).catch(() => ({ items: [] as never[] })),
-    listPublicVideos({ page: 1, pageSize: 3 }).catch(() => ({ items: [] as never[] })),
-    listPublicVideos({ page: 1, pageSize: 3, featuredOnly: true }).catch(() => ({ items: [] as never[] })),
+  const [items, featuredArticles, portraitsResult, featuredPortraits, videosResult, featuredVideos] = await Promise.all([
+    listHomeArticles(),
+    listHomeArticles(true),
+    listHomePortraits(),
+    listHomePortraits(true),
+    listHomeVideos(),
+    listHomeVideos(true),
   ]);
-  const portraits = [...featuredPortraits.items, ...portraitsResult.items]
+  const portraits = [...featuredPortraits, ...portraitsResult]
     .filter((portrait, index, all) => all.findIndex((item) => item.id === portrait.id) === index)
-    .slice(0, 3) as Parameters<typeof PortraitCard>[0]["portrait"][];
-  const videos = [...featuredVideos.items, ...videosResult.items]
+    .slice(0, 3);
+  const videos = [...featuredVideos, ...videosResult]
     .filter((video, index, all) => all.findIndex((item) => item.id === video.id) === index)
-    .slice(0, 3) as Parameters<typeof VideoCard>[0]["video"][];
-  const hero = featuredResult.items[0] ?? items[0];
+    .slice(0, 3);
+  const hero = featuredArticles[0] ?? items[0];
   const rest = items.filter((article) => article.id !== hero?.id).slice(0, 6);
   const secondary = rest.slice(0, 2);
   const latest = rest.slice(2);
