@@ -1,6 +1,8 @@
 import nodemailer from "nodemailer";
 
 import type { AppEnv } from "@/lib/env";
+import { renderContributionEmail } from "./email-html";
+import { NALETA_EMAIL_LOGO_CID, NALETA_EMAIL_LOGO_JPEG } from "./email-logo";
 
 export type MailSettings = Pick<AppEnv,
   "APP_ENV" | "APP_URL" | "MAIL_ENABLED" | "MAIL_SMTP_HOST" | "MAIL_SMTP_PORT" |
@@ -27,9 +29,11 @@ export function contributionMessage(env: MailSettings, event: ContributionMail) 
   if (!to) return null;
   let subject: string;
   let body: string;
+  let adminUrl: string | undefined;
   if ("id" in event) {
     subject = event.kind === "assigned" ? "Une contribution vous a été attribuée" : "Nouvelle proposition à examiner";
-    body = `${subject}. Consultez le dossier dans l’espace éditorial :\n${new URL(`/admin/contributions/${encodeURIComponent(event.id)}`, env.APP_URL)}`;
+    adminUrl = new URL(`/admin/contributions/${encodeURIComponent(event.id)}`, env.APP_URL).toString();
+    body = `${subject}. Consultez le dossier dans l’espace éditorial :`;
   } else if (event.kind === "editorial-reply") {
     subject = "Réponse à votre proposition";
     body = event.body;
@@ -42,7 +46,15 @@ export function contributionMessage(env: MailSettings, event: ContributionMail) 
     // Pas de destinataires métier supplémentaires en préproduction.
     replyTo: { name: "", address: env.APP_ENV === "production" ? env.MAIL_REPLY_TO : to },
     subject: `${env.APP_ENV === "production" ? "" : "[TEST] "}${subject} · ${event.reference}`,
-    text: `Bonjour,\n\n${body}\n\nRéférence : ${event.reference}\n\nL’équipe Naleta Story`,
+    text: `Bonjour,\n\n${body}${adminUrl ? `\n${adminUrl}` : ""}\n\nRéférence : ${event.reference}\n\nL’équipe Naleta Story`,
+    html: renderContributionEmail({ subject, body, reference: event.reference, isTest: env.APP_ENV !== "production", adminUrl }),
+    attachments: [{
+      filename: "naleta-story.jpg",
+      contentType: "image/jpeg",
+      contentDisposition: "inline" as const,
+      cid: NALETA_EMAIL_LOGO_CID,
+      content: Buffer.from(NALETA_EMAIL_LOGO_JPEG, "base64"),
+    }],
   };
 }
 
