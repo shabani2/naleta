@@ -145,7 +145,7 @@ describeDb("contributions : PostgreSQL isolé", () => {
     vi.stubEnv("MAIL_SMTP_PASSWORD", "test-only-not-a-secret");
     vi.stubEnv("MAIL_REPLY_TO", "editorial@example.org");
     vi.stubEnv("MAIL_ADMIN_TO", "editorial@example.org");
-    vi.stubEnv("MAIL_TEST_RECIPIENT", "qa@example.org");
+    vi.stubEnv("MAIL_RECIPIENT_OVERRIDE", "qa@example.org");
     resetEnvCache();
     scheduleContributionMail.mockClear();
     sendContributionMail.mockClear();
@@ -233,7 +233,7 @@ describeDb("contributions : PostgreSQL isolé", () => {
     vi.stubEnv("MAIL_SMTP_PASSWORD", "test-only-not-a-secret");
     vi.stubEnv("MAIL_REPLY_TO", "editorial@example.org");
     vi.stubEnv("MAIL_ADMIN_TO", "editorial@example.org");
-    vi.stubEnv("MAIL_TEST_RECIPIENT", "qa@example.org");
+    vi.stubEnv("MAIL_RECIPIENT_OVERRIDE", "qa@example.org");
     resetEnvCache();
     scheduleContributionMail.mockClear();
     const email = `contrib-${suffix}@example.org`;
