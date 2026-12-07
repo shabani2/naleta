@@ -51,7 +51,7 @@ export function ContributionForm({ idempotencyKey }: { idempotencyKey: string })
     <p className="mt-3">L’équipe examinera votre récit avant toute publication.</p>
     <p className="mt-2">Conservez cette référence pour vos échanges avec la rédaction.</p>
     <p className="mt-4 break-all font-mono text-lg font-bold">{state.reference}</p>
-    <p className="mt-4 text-sm text-muted-foreground">Vos coordonnées restent privées. Aucun email automatique n’est envoyé.</p>
+    <p className="mt-4 text-sm text-muted-foreground">Vos coordonnées restent privées.</p>
   </div>;
 
   return <form ref={formRef} action={formAction} className="space-y-8" aria-label="Proposer une histoire" aria-busy={pending}>

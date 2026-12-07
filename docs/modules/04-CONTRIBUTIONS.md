@@ -11,3 +11,7 @@ Concrétiser la participation : chaque visiteur peut proposer une histoire, l'é
 
 ## Données et critères
 Migration Contribution, Note, Conversion et contrainte cible exclusive; index statut/date. Tester SELF/OTHER, consentement absent, XSS, spam et rate limit, double soumission réseau (éviter doublon par clé idempotence si possible; ne pas empêcher deux histoires distinctes), double conversion concurrente, invalidation de statut, accès direct anonyme interdit, aucune PII dans logs/sitemap/recherche/HTML public. Soumission puis revue puis conversion → brouillon invisible → admin publie; rejet sans publication. Tester état formulaire, retour d'erreur, confirmation sans fuite, mobile et clavier. Politique conservation/consentement à valider avant prod; documenter suppression contrôlée et rectification. Ne pas implémenter newsletter, compte public, messagerie ou upload contribution.
+
+### Notifications transactionnelles (hors newsletter)
+
+L’option est désactivée par défaut. Une fois activée, le dépôt peut notifier le contributeur et la boîte éditoriale ; l’attribution notifie le membre assigné et les décisions utiles notifient le contributeur. Les motifs internes restent privés. Voir [la configuration](../14-NOTIFICATIONS-EMAIL.md).
