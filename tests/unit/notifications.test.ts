@@ -39,7 +39,7 @@ describe("e-mails de contribution", () => {
     for (const kind of ["received", "needs-info", "accepted", "rejected"] as const) {
       const message = contributionMessage(staging, { ...receipt, kind });
       expect(message).toMatchObject({ to: { address: "qa@example.test" }, replyTo: { address: "qa@example.test" } });
-      expect(message?.subject).toMatch(/^\[TEST\]/);
+      expect(message?.subject).not.toContain("[TEST]");
       expect(JSON.stringify(message)).not.toContain(receipt.email);
     }
     expect(contributionMessage({ ...staging, MAIL_RECIPIENT_OVERRIDE: undefined }, receipt)).toBeNull();
@@ -59,17 +59,20 @@ describe("e-mails de contribution", () => {
     expect(contributionMessage(production, { ...receipt, email: "" })).toBeNull();
   });
 
-  it("prépare le texte éditorial et limite sa remise à la boîte de recette hors production", async () => {
+  it("envoie le texte éditorial au contributeur sur staging sans libellé de recette", async () => {
     const staging = { ...production, APP_ENV: "staging", MAIL_RECIPIENT_OVERRIDE: "qa@example.test" } as const;
     const message = { ...receipt, kind: "editorial-reply", body: "Pouvez-vous préciser la période du récit ?" } as const;
     const rendered = contributionMessage(staging, message);
     expect(rendered).toMatchObject({
-      to: { address: "qa@example.test" },
-      subject: "[TEST] Réponse à votre proposition · NL-EXAMPLE1",
+      to: { address: receipt.email },
+      replyTo: { address: production.MAIL_REPLY_TO },
+      subject: "Réponse à votre proposition · NL-EXAMPLE1",
     });
     expect(rendered?.text).toContain(message.body);
     expect(rendered?.text).not.toContain("/admin/");
-    expect(JSON.stringify(rendered)).not.toContain(receipt.email);
+    expect(rendered?.html).not.toContain("Message de préproduction");
+    expect(contributionMessage({ ...staging, APP_ENV: "test" }, message)?.to.address).toBe("qa@example.test");
+    expect(contributionMessage(staging, receipt)?.to.address).toBe("qa@example.test");
     await sendContributionMail(staging, message);
     expect(sendMail).toHaveBeenLastCalledWith(expect.objectContaining({ signal: expect.any(AbortSignal) }));
     sendMail.mockResolvedValueOnce({ accepted: [] });
@@ -98,12 +101,12 @@ describe("e-mails de contribution", () => {
     const visitor = contributionMessage(staging, event);
     expect(visitor?.html).toContain("Le titre &lt;à confirmer&gt; &amp; l’heure.<br>Pouvez-vous préciser ?");
     expect(visitor?.html).toContain("NL-&lt;ABC&gt;");
-    expect(visitor?.html).toContain("Message de préproduction destiné à une boîte de recette autorisée");
+    expect(visitor?.html).not.toContain("Message de préproduction destiné à une boîte de recette autorisée");
     expect(visitor?.html).not.toContain(receipt.email);
     expect(visitor?.html).not.toContain("Ouvrir le dossier éditorial");
     expect(visitor?.text).toContain(event.body);
-    expect(visitor?.to.address).toBe("qa@example.test");
-    expect(visitor?.replyTo.address).toBe("qa@example.test");
+    expect(visitor?.to.address).toBe(receipt.email);
+    expect(visitor?.replyTo.address).toBe(production.MAIL_REPLY_TO);
     const internal = contributionMessage(production, { kind: "assigned", id: "internal-123", reference: receipt.reference, email: "editor@example.test" });
     expect(internal?.html).toContain('href="https://naleta.org/admin/contributions/internal-123"');
     expect(internal?.html).toContain("Ouvrir le dossier éditorial");
@@ -115,12 +118,12 @@ describe("e-mails de contribution", () => {
       MAIL_INTERNAL_RECIPIENT_OVERRIDE: "team-qa@example.test",
       MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST: ["contributor@example.test"],
     } as const;
-    // Use the same staged policy for the form receipt and all staff replies.
+    // Only automatic notifications use the allowlist on staging.
     const env = { ...staging, MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST: [...staging.MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST] };
     for (const kind of ["received", "needs-info", "accepted", "rejected"] as const) {
       const mail = contributionMessage(env, { ...receipt, kind, email: " Contributor@EXAMPLE.TEST " });
       expect(mail).toMatchObject({ to: { address: receipt.email }, replyTo: { address: "team-qa@example.test" } });
-      expect(mail?.subject).toMatch(/^\[TEST\]/);
+      expect(mail?.subject).not.toContain("[TEST]");
     }
     expect(contributionMessage(env, { ...receipt, kind: "editorial-reply", body: "Merci." })).toMatchObject({
       to: { address: receipt.email }, replyTo: { address: "team-qa@example.test" },
@@ -136,14 +139,14 @@ describe("e-mails de contribution", () => {
       expect(JSON.stringify(mail)).not.toContain(email);
     }
     expect(resolveContributionMailRoute({ ...env, MAIL_INTERNAL_RECIPIENT_OVERRIDE: undefined }, "editorial-reply", receipt.email)?.replyTo)
-      .toBe("default@example.test");
+      .toBe(production.MAIL_REPLY_TO);
     expect(resolveContributionMailRoute({ ...env, APP_ENV: "test" }, "received", receipt.email)?.to).toBe("default@example.test");
     expect(resolveContributionMailRoute({ ...env, APP_ENV: "production" }, "received", receipt.email)).toEqual({
       to: receipt.email, replyTo: production.MAIL_REPLY_TO, mode: "production",
     });
   });
 
-  it("invalide une réponse en attente si son routage direct est modifié, sans casser l’ancienne redirection", () => {
+  it("invalide une réponse en attente si son routage direct change", () => {
     const env = {
       ...production, APP_ENV: "staging", AUTH_SECRET: "mail-test-only-secret",
       MAIL_RECIPIENT_OVERRIDE: "default@example.test",
@@ -151,7 +154,7 @@ describe("e-mails de contribution", () => {
     const legacy = createHmac("sha256", env.AUTH_SECRET)
       .update(JSON.stringify(["naleta-editorial-reply", env.APP_ENV, receipt.email, env.MAIL_RECIPIENT_OVERRIDE]))
       .digest("hex");
-    expect(editorialReplyFingerprint(env, receipt.email)).toBe(legacy);
+    expect(editorialReplyFingerprint(env, receipt.email)).not.toBe(legacy);
     const split = {
       ...env, MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST: [receipt.email], MAIL_INTERNAL_RECIPIENT_OVERRIDE: "team@example.test",
     };

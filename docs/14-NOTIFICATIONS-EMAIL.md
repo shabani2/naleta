@@ -36,8 +36,10 @@ Une erreur SMTP est journalisée sans adresse ni contenu. L’état affiché dis
 3. En **Vercel Preview, branche staging uniquement**, ajouter les variables
    du modèle `.env.staging.example`. Utiliser une boîte d'envoi de test et
    une adresse de recette contrôlée dans `MAIL_RECIPIENT_OVERRIDE`. Sans
-   réglage supplémentaire, tous les messages y sont redirigés. Le sujet
-   porte toujours le préfixe `[TEST]` hors production. Si la préproduction utilise encore
+   réglage supplémentaire, les notifications automatiques y sont redirigées.
+   Une réponse rédigée et confirmée par la rédaction sur staging part à
+   l’adresse enregistrée dans le dossier, sans préfixe ni bandeau de recette.
+   L’aperçu admin confirme la destination réelle et la boîte de réponse. Si la préproduction utilise encore
    `MAIL_TEST_RECIPIENT`, le réglage reste accepté : ajouter la même valeur
    sous `MAIL_RECIPIENT_OVERRIDE`, redéployer et vérifier avant de retirer
    l’ancien nom. La nouvelle valeur non vide prévaut. Enregistrer le mot de passe SMTP uniquement
@@ -63,8 +65,8 @@ Une erreur SMTP est journalisée sans adresse ni contenu. L’état affiché dis
 ## Tester l’accusé et l’alerte dans des boîtes distinctes sur staging
 
 - `MAIL_CONTRIBUTOR_RECIPIENT_ALLOWLIST` : adresses de recette autorisées, séparées par des virgules (25 au maximum). La comparaison ignore la casse et les espaces aux extrémités, mais exige l’adresse exacte : aucun domaine générique ni alias automatique. L’accusé et les décisions d’un contributeur autorisé vont directement à cette boîte. Les autres vont à la boîte de secours `MAIL_RECIPIENT_OVERRIDE`.
-- `MAIL_INTERNAL_RECIPIENT_OVERRIDE` : boîte de l’équipe de recette. Les alertes de dépôt et d’attribution en staging y sont envoyées, y compris quand l’auteur n’est pas autorisé en direct. C’est aussi l’adresse de réponse des messages envoyés directement à un contributeur autorisé. Si elle est vide, utiliser la boîte de secours. Les messages redirigés vers la boîte de secours restent sans destinataire métier en réponse.
-- Renseigner seulement des boîtes dont l’équipe a vérifié le contrôle et l’accord pour la recette. Déposer une proposition synthétique depuis une adresse autorisée et vérifier les deux remises, puis vérifier qu’une adresse non autorisée ne reçoit rien directement. Dans l’aperçu d’une réponse, contrôler **Destinataire effectif** et **Répondre à**. L’application refuse une confirmation dont l’aperçu ne correspond plus au routage actuel.
+- `MAIL_INTERNAL_RECIPIENT_OVERRIDE` : boîte de l’équipe de recette. Les alertes de dépôt et d’attribution en staging y sont envoyées, y compris quand l’auteur n’est pas autorisé en direct. C’est aussi l’adresse de réponse des messages directs. Sans cette variable, les réponses de la rédaction utilisent `MAIL_REPLY_TO` et les notifications automatiques utilisent la boîte de recette.
+- Renseigner seulement des boîtes dont l’équipe a vérifié le contrôle et l’accord pour la recette. Déposer une proposition synthétique depuis une adresse autorisée et vérifier les deux remises, puis vérifier qu’une adresse non autorisée ne reçoit pas de notification automatique directement. Dans l’aperçu d’une réponse, contrôler **Destinataire effectif** et **Répondre à**. L’application refuse une confirmation dont l’aperçu ne correspond plus au routage actuel.
 
 Sources : [paramètres SMTP Hostinger](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/),
 [SMTP sur Vercel](https://vercel.com/kb/guide/serverless-functions-and-smtp).
