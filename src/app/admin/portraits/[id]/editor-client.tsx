@@ -62,6 +62,7 @@ export interface EditorPortrait {
   locationLabel: string | null;
   province: string | null;
   bioExcerpt: string;
+  skills: string[];
   bodyJson: unknown;
   achievements: string[];
   categoryId: string | null;
@@ -538,8 +539,13 @@ export function PortraitEditor({
               </select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="bioExcerpt">Résumé *</Label>
+              <Label htmlFor="bioExcerpt">Résumé du portrait *</Label>
+              <p className="text-sm text-muted-foreground">Ce paragraphe apparaît sur la carte. Donnez envie de découvrir la suite en racontant un geste, un projet ou un détail du parcours.</p>
               <Textarea id="bioExcerpt" name="bioExcerpt" defaultValue={portrait.bioExcerpt} maxLength={300} disabled={!editable} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="skills">Compétences (une par ligne, 8 maximum)</Label>
+              <Textarea id="skills" name="skills" defaultValue={portrait.skills.join("\n")} rows={3} disabled={!editable} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="achievements">Réalisations (une par ligne, 10 maximum)</Label>

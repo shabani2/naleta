@@ -149,6 +149,7 @@ model Portrait {
   bodyText               String          @db.Text
   achievements           Json            @default("[]")
   publicContact          Json            @default("{}")
+  skills                 String[]        @default([])
   categoryId             String?
   category               Category?       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   authorId               String

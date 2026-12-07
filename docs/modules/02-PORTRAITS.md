@@ -16,3 +16,8 @@ Migration additive Portrait + ArticlePortrait, index et FK selon modèle commun;
 - Zone d’administration réservée aux admins. L’accord de diffusion des coordonnées est distinct de l’autorisation de publier le portrait ; il est enregistré avec une version et une date. Cocher uniquement pour les canaux volontairement publics. Ne pas utiliser d’adresse de domicile ni importer le contact privé d’une contribution.
 - Un changement de valeur demande une nouvelle confirmation dans le formulaire. L’accord peut être retiré immédiatement en enregistrant la section sans la cocher, sans retirer le portrait. Vider tous les champs efface les valeurs. L’audit ne contient que l’état d’autorisation et le nombre de champs, jamais les coordonnées.
 - Migration additive `0013_portrait_public_contact` : aucun portrait existant ne reçoit de données ni de coordonnées. Tester un portrait sans canal, puis un lien HTTPS autorisé, un téléphone, l’adresse professionnelle et le retrait de l’accord.
+
+## Aperçu éditorial et compétences
+- La carte de l’accueil et celle du catalogue partagent le même aperçu : photo, nom, métier, lieu si renseigné, jusqu’à trois compétences, un paragraphe issu du résumé éditorial, puis « Voir plus ».
+- L’éditeur peut renseigner jusqu’à huit compétences en lignes séparées. La fiche complète les affiche toutes. Migration additive `0014_portrait_skills` ; aucun jeu de données injecté.
+- Une adresse e-mail ou un lien sur les domaines réservés example.com, example.org et example.net apparaît comme non joignable et n’est pas cliquable. Ne pas mettre de contacts fictifs susceptibles de joindre une personne réelle.

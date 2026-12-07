@@ -1,17 +1,19 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { PortraitCardItem } from "@/features/portraits/service";
 
-/** Carte portrait : photo verticale 4:5, nom, métier, localisation. */
-export function PortraitCard({ portrait }: { portrait: PortraitCardItem }): React.JSX.Element {
+/** Carte du catalogue et de l’accueil : aperçu avant la lecture de la fiche. */
+export function PortraitCard({ portrait, heading: Heading = "h2" }: { portrait: PortraitCardItem; heading?: "h2" | "h3" }): React.JSX.Element {
+  const context = [portrait.locationLabel || portrait.province, portrait.category?.name].filter(Boolean).join(" · ");
   return (
-    <Card className="overflow-hidden transition-shadow hover:shadow-md">
+    <Card className="h-full gap-0 overflow-hidden py-0 motion-safe:transition-shadow hover:shadow-md">
       <Link
         href={`/portraits/${portrait.slug}`}
-        className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={`Lire le portrait : ${portrait.fullName}`}
+        className="group flex h-full flex-col rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        aria-label={`Voir plus sur ${portrait.fullName}`}
       >
         {portrait.coverMediaId ? (
           <span className="relative block aspect-[4/5] w-full overflow-hidden bg-muted">
@@ -30,16 +32,23 @@ export function PortraitCard({ portrait }: { portrait: PortraitCardItem }): Reac
             </span>
           </span>
         )}
-        <CardContent className="space-y-2 p-5">
-          <p className="font-display text-xl font-semibold leading-snug tracking-tight">
-            {portrait.fullName}
-          </p>
-          <p className="text-sm font-medium text-primary">{portrait.profession}</p>
-          <p className="text-sm text-muted-foreground">
-            {[portrait.locationLabel ?? portrait.province, portrait.category?.name]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+        <CardContent className="flex flex-1 flex-col gap-3 p-5">
+          <div className="min-w-0 space-y-1">
+            <Heading className="font-display break-words text-xl font-semibold leading-snug tracking-tight">{portrait.fullName}</Heading>
+            <p className="break-words text-sm font-medium text-primary">{portrait.profession}</p>
+            {context && <p className="text-sm text-muted-foreground">{context}</p>}
+          </div>
+          {portrait.skills.length > 0 && (
+            <ul aria-label="Compétences" className="flex flex-wrap gap-1.5">
+              {portrait.skills.slice(0, 3).map((skill) => (
+                <li key={skill}><Badge variant="secondary" className="whitespace-normal break-words">{skill}</Badge></li>
+              ))}
+            </ul>
+          )}
+          <p className="break-words text-sm leading-relaxed text-muted-foreground">{portrait.bioExcerpt}</p>
+          <span className="mt-auto inline-flex items-center gap-2 border-t pt-3 text-sm font-semibold text-primary group-hover:underline">
+            Voir plus <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+          </span>
         </CardContent>
       </Link>
     </Card>

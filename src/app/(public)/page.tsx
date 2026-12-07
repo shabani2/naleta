@@ -139,7 +139,7 @@ export default async function HomePage(): Promise<React.JSX.Element> {
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {portraits.map((portrait) => (
-              <PortraitCard key={portrait.id} portrait={portrait} />
+              <PortraitCard key={portrait.id} portrait={portrait} heading="h3" />
             ))}
           </div>
         </section>

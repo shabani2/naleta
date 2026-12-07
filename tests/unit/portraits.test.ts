@@ -7,6 +7,7 @@ import {
   fullNameSchema,
   portraitFiltersSchema,
   professionSchema,
+  skillsSchema,
   provinceSchema,
   updatePortraitSchema,
 } from "@/features/portraits/schemas";
@@ -73,4 +74,12 @@ describe("portrait schemas", () => {
       expect(parsed.data.pageSize).toBeLessThanOrEqual(50);
     }
   });
+  it("limite et déduplique les compétences, sans les effacer lors d’une autre modification", () => {
+    expect(skillsSchema.parse([" Lecture ", "lecture", "Numérique"])).toEqual(["lecture", "Numérique"]);
+    expect(skillsSchema.safeParse(Array.from({ length: 9 }, (_, i) => `Compétence ${i}`)).success).toBe(false);
+    expect(skillsSchema.safeParse(["x".repeat(57)]).success).toBe(false);
+    expect(updatePortraitSchema.parse({ expectedVersion: 1 }).skills).toBeUndefined();
+    expect(updatePortraitSchema.parse({ expectedVersion: 1, skills: [] }).skills).toEqual([]);
+  });
+
 });

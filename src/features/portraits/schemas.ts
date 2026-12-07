@@ -55,6 +55,11 @@ export const achievementsSchema = z
   .array(z.string().trim().min(1).max(200, "Réalisation trop longue : 200 caractères maximum"))
   .max(10, "10 réalisations maximum");
 
+export const skillsSchema = z
+  .array(z.string().trim().min(1).max(56, "Compétence trop longue : 56 caractères maximum"))
+  .max(8, "8 compétences maximum")
+  .transform((items) => Array.from(new Map(items.map((item) => [item.toLocaleLowerCase("fr"), item])).values()));
+
 export const provinceSchema = z
   .string()
   .max(60)
@@ -74,6 +79,7 @@ export const createPortraitSchema = z.object({
   categoryId: z.string().min(1).optional().transform((v) => (v === "" ? undefined : v)),
   bodyJson: z.unknown().optional(),
   achievements: achievementsSchema.optional(),
+  skills: skillsSchema.optional(),
 });
 
 export const updatePortraitSchema = z.object({
@@ -93,6 +99,7 @@ export const updatePortraitSchema = z.object({
   categoryId: z.string().min(1).nullable().optional(),
   bodyJson: z.unknown().optional(),
   achievements: achievementsSchema.optional(),
+  skills: skillsSchema.optional(),
   coverMediaId: z.string().min(1).nullable().optional(),
   coverAltText: z.string().max(250).optional(),
   coverCredit: z.string().max(250).optional(),

@@ -37,6 +37,9 @@ test("admin : brouillon portrait → relecture → publication → lecture publi
   await page.getByLabel(/résumé/i).fill("Résumé de test end-to-end.");
   await page.getByRole("button", { name: /créer le brouillon/i }).click();
   await expect(page).toHaveURL(/\/admin\/portraits\/(?!nouveau$)[^/?]+$/);
+  await page.getByLabel(/Compétences/).fill("Transmettre un savoir-faire\nAnimer un atelier");
+  await page.getByRole("button", { name: "Enregistrer les réglages" }).click();
+  await expect(page.getByText("Réglages enregistrés", { exact: true })).toBeVisible();
 
   // Récit de test avec tentative d'injection (doit rester inerte).
   await page.locator('[aria-label="Éditeur de texte"]').click();
@@ -66,6 +69,7 @@ test("admin : brouillon portrait → relecture → publication → lecture publi
   await page.getByText("Coordonnées publiques", { exact: true }).click();
   await page.getByLabel("LinkedIn", { exact: true }).fill("https://www.linkedin.com/in/atelier");
   await page.getByLabel("Numéro professionnel ou public").fill("+243 900 000 000");
+  await page.getByLabel("E-mail professionnel ou public").fill("atelier@example.com");
   await page.getByLabel("Adresse professionnelle publique").fill("Atelier, Kinshasa");
   await page.getByText("J’ai vérifié l’accord de la personne pour afficher publiquement ces coordonnées.").click();
   await page.getByRole("button", { name: "Enregistrer les coordonnées" }).click();
@@ -75,6 +79,9 @@ test("admin : brouillon portrait → relecture → publication → lecture publi
   await page.goto("/portraits");
   const link = page.getByRole("link", { name: new RegExp(name.slice(0, 20)) }).first();
   await expect(link).toBeVisible();
+  await expect(link.getByText("Voir plus")).toBeVisible();
+  await expect(link.getByText("Résumé de test end-to-end.")).toBeVisible();
+  await expect(link.getByText("Transmettre un savoir-faire")).toBeVisible();
   await link.click();
   await expect(page).toHaveURL(/\/portraits\/.+/);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
@@ -84,6 +91,8 @@ test("admin : brouillon portrait → relecture → publication → lecture publi
   await expect(contactSection.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute("href", "https://www.linkedin.com/in/atelier");
   await expect(contactSection.getByRole("link", { name: /Appeler/ })).toHaveAttribute("href", "tel:+243900000000");
   await expect(contactSection.getByText("Atelier, Kinshasa")).toBeVisible();
+  await expect(contactSection.getByText(/atelier@example.com.*Exemple/)).toBeVisible();
+  await expect(contactSection.locator("a[href^=mailto]")).toHaveCount(0);
   await page.goto(editUrl);
   await page.getByText("Coordonnées publiques", { exact: true }).click();
   await page.getByRole("checkbox", { name: /J’ai vérifié l’accord/ }).uncheck();

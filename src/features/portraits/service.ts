@@ -127,6 +127,7 @@ export async function createPortrait(
           bodyJson,
           bodyText,
           achievements: (parsed.data.achievements ?? []) as unknown as Prisma.InputJsonValue,
+          skills: parsed.data.skills ?? [],
           categoryId: parsed.data.categoryId,
           authorId: user.id,
         },
@@ -244,6 +245,7 @@ export async function updatePortrait(
     ...(fields.achievements !== undefined
       ? { achievements: fields.achievements as unknown as Prisma.InputJsonValue }
       : {}),
+    ...(fields.skills !== undefined ? { skills: fields.skills } : {}),
     ...(fields.coverMediaId !== undefined
       ? fields.coverMediaId
         ? { coverMediaId: fields.coverMediaId }
@@ -742,6 +744,7 @@ const homePortraitSelect = {
   id: true, slug: true, fullName: true, profession: true, locationLabel: true, province: true, coverMediaId: true,
   category: { select: { name: true } },
   coverMedia: { select: { altText: true } },
+  bioExcerpt: true, skills: true,
 } as const;
 export type PortraitCardItem = Prisma.PortraitGetPayload<{ select: typeof homePortraitSelect }>;
 
