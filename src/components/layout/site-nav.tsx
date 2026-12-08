@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Menu, Search, BookOpen, LayoutDashboard, X } from "lucide-react";
+import { Menu, Search, BookOpen, LayoutDashboard, ChevronDown, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +22,8 @@ const STATIC_LINKS = [
   { href: "/portraits", label: "Portraits" },
   { href: "/videos", label: "Vidéos" },
   { href: "/a-propos", label: "À propos" },
-  { href: "/contact", label: "Contact" },
+  { href: "/equipe", label: "Notre équipe" },
+  { href: "/contact", label: "Contactez-nous" },
 ];
 
 export function SiteNav({
@@ -80,6 +81,18 @@ export function SiteNav({
           </Button>
         ))}
         {categories.length > 0 && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="text-night-foreground hover:bg-white/10 hover:text-white" aria-label="Parcourir les rubriques"><BookOpen className="h-4 w-4" aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{categories.map((category) => <DropdownMenuItem key={category.slug} asChild><Link href={`/histoires?categorie=${category.slug}`}>{category.name}</Link></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="px-3 text-night-foreground hover:bg-white/10 hover:text-white" aria-label="Découvrir Naleta">
+              Naleta <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {STATIC_LINKS.slice(-3).map((link) => (
+              <DropdownMenuItem key={link.href} asChild><Link href={link.href}>{link.label}</Link></DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </nav>
       <Button ref={searchTrigger} type="button" variant="ghost" size="icon" hidden={searchOpen}
         className={searchOpen ? "hidden" : "shrink-0 text-night-foreground hover:bg-white/10 hover:text-white"}
