@@ -12,7 +12,7 @@ const copy = {
   fr: {
     navigation: "Navigation de pied de page",
     location: "Goma, République démocratique du Congo",
-    mission: "Média participatif né à Goma. Nous racontons les parcours et les initiatives des Congolaises et Congolais, en RDC et dans la diaspora.",
+    mission: "Média participatif né à Goma. Nous racontons les parcours et les initiatives du Congo, d’Afrique et du monde.",
     newsroom: "La rédaction", ourMission: "Notre mission", method: "Comment nous travaillons",
     participation: "Participer", contribute: "Apporter mon histoire", guide: "Comment proposer un récit ?", correction: "Signaler une erreur",
     contact: "Nous joindre", contactNewsroom: "Contacter la rédaction", collaborate: "Collaborer avec Naleta", staff: "Espace de rédaction",
@@ -22,7 +22,7 @@ const copy = {
   en: {
     navigation: "Footer navigation",
     location: "Goma, Democratic Republic of the Congo",
-    mission: "A participatory publication founded in Goma. We tell the stories of Congolese people and their initiatives, at home and across the diaspora.",
+    mission: "A participatory publication founded in Goma. We tell the stories of people and initiatives in the Congo, across Africa and around the world.",
     newsroom: "The newsroom", ourMission: "Our mission", method: "How we work",
     participation: "Take part", contribute: "Share my story", guide: "How to submit a story", correction: "Report an error",
     contact: "Get in touch", contactNewsroom: "Contact the newsroom", collaborate: "Work with Naleta", staff: "Newsroom sign-in",
@@ -32,7 +32,7 @@ const copy = {
   sw: {
     navigation: "Urambazaji wa kijachini",
     location: "Goma, Jamhuri ya Kidemokrasia ya Kongo",
-    mission: "Chombo cha habari shirikishi kilichoanzishwa Goma. Tunasimulia safari na mipango ya Wakongo, nchini na ughaibuni.",
+    mission: "Chombo cha habari shirikishi kilichoanzishwa Goma. Tunasimulia hadithi za watu na juhudi zao Kongo, Afrika na kote duniani.",
     newsroom: "Uhariri", ourMission: "Dhamira yetu", method: "Jinsi tunavyofanya kazi",
     participation: "Shiriki", contribute: "Wasilisha hadithi yangu", guide: "Jinsi ya kuwasilisha hadithi", correction: "Ripoti kosa",
     contact: "Wasiliana nasi", contactNewsroom: "Wasiliana na wahariri", collaborate: "Shirikiana na Naleta", staff: "Ingia katika eneo la uhariri",

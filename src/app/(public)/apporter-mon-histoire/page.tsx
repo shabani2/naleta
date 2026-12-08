@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Apporter mon histoire",
   description:
-    "Proposez une histoire à Naleta Story : racontez votre parcours ou celui d'une personne qui fait avancer la RDC.",
+    "Proposez à Naleta Story un récit, un parcours ou une initiative du Congo, d’Afrique ou du monde.",
 };
 
 export default function ApporterMonHistoirePage(): React.JSX.Element {

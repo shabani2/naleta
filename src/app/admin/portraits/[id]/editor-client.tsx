@@ -525,9 +525,11 @@ export function PortraitEditor({
             </div>
             <div className="space-y-2">
               <Label htmlFor="province">Province</Label>
+          <p id="portrait-province-help" className="text-xs text-muted-foreground">Pour un portrait hors RDC, renseignez la ville et le pays dans Localisation ; laissez la province vide.</p>
               <select
                 id="province"
                 name="province"
+                aria-describedby="portrait-province-help"
                 defaultValue={portrait.province ?? ""}
                 disabled={!editable}
                 className="flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"

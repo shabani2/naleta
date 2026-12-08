@@ -66,12 +66,12 @@ export default async function HistoiresPage({
     <div className={styles.surface}>
       <div className={styles.inner}>
         <div className={styles.lead}>
-          <p className={styles.kicker}>Le Congo raconté</p>
+          <p className={styles.kicker}>D’ici et d’ailleurs</p>
           <h1>Histoires</h1>
           <p className={styles.intro}>
             {active
               ? (active.description ?? `Récits de la rubrique ${active.name}.`)
-              : "Des récits du Congo d’aujourd’hui, entre initiatives, défis et solutions."}
+              : "Des récits du Congo, d’Afrique et du monde, entre initiatives, défis et solutions."}
           </p>
         </div>
 

@@ -43,13 +43,15 @@ export function NewPortraitForm({ categories, language }: { categories: { id: st
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="locationLabel">Localisation</Label>
-          <Input id="locationLabel" name="locationLabel" maxLength={120} placeholder="Ville ou mention libre" />
+          <Input id="locationLabel" name="locationLabel" maxLength={120} placeholder="Ville et pays, par exemple Nairobi, Kenya" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="province">Province</Label>
+          <p id="portrait-province-help" className="text-xs text-muted-foreground">Pour un portrait hors RDC, renseignez la ville et le pays dans Localisation ; laissez la province vide.</p>
           <select
             id="province"
             name="province"
+                aria-describedby="portrait-province-help"
             className="flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             defaultValue=""
           >

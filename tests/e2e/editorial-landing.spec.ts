@@ -9,7 +9,13 @@ test("l’accueil explique la mission puis conduit à la contribution", async ({
   await content.getByRole("link", { name: "Découvrir Naleta" }).click();
   await expect(page).toHaveURL(/#mission-naleta$/);
   await expect(content.getByRole("heading", { name: "Pourquoi Naleta existe" })).toBeVisible();
-  await expect(content.getByRole("heading", { name: "Le Congo, en récits" })).toBeVisible();
+  await expect(content.getByRole("heading", { name: "Des récits d’ici et d’ailleurs" })).toBeVisible();
+  const latest = content.getByRole("region", { name: "Dernières publications" });
+  await expect(latest.getByRole("heading", { name: "Derniers récits" })).toBeVisible();
+  await expect(latest.getByRole("heading", { name: "Derniers portraits" })).toBeVisible();
+  await expect(latest.getByRole("heading", { name: "Dernières vidéos" })).toBeVisible();
+  await expect(latest.getByRole("link", { name: "Toutes les vidéos" })).toHaveAttribute("href", "/videos");
+  await expect(content.getByText("Illustration générée par IA, inspirée de Goma", { exact: true })).toHaveCount(0);
   await expect(content.getByRole("heading", { name: "Notre équipe" })).toBeVisible();
   await content.getByRole("link", { name: "Apporter mon histoire", exact: true }).click();
   await expect(page).toHaveURL(/\/apporter-mon-histoire$/);

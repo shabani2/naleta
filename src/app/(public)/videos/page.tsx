@@ -29,7 +29,7 @@ export async function generateMetadata({
   const { categorie } = await searchParams;
   return {
     title: categorie ? `Vidéos — ${categorie}` : "Vidéos",
-    description: "Interviews, reportages et récits en vidéo : la RDC en images.",
+    description: "Interviews, reportages et récits en vidéo : du Congo au reste du monde.",
   };
 }
 
@@ -64,9 +64,9 @@ export default async function VideosPage({
     <div className={styles.surface}>
       <div className={styles.inner}>
         <div className={styles.lead}>
-          <p className={styles.kicker}>Le Congo en images</p>
+          <p className={styles.kicker}>Le monde en images</p>
           <h1>Vidéos</h1>
-          <p className={styles.intro}>Des interviews et reportages pour découvrir celles et ceux qui font bouger le Congo.</p>
+          <p className={styles.intro}>Des interviews et reportages pour découvrir celles et ceux qui font bouger le Congo, l’Afrique et le monde.</p>
         </div>
 
         {params.categorie && !active && (

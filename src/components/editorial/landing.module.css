@@ -10,7 +10,6 @@
 .heroText { position: relative; width: min(56%, 42rem); }
 .heroImage { width: 57%; position: absolute; inset: 0 0 0 auto; overflow: hidden; clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%); }
 .heroImage img { object-position: 60% center; }
-.heroImage figcaption { position: absolute; inset: auto .75rem .7rem auto; border-radius: .25rem; background: #0e1c32e8; padding: .32rem .45rem; color: white; font-size: .675rem; }
 .eyebrow { color: var(--amber); font-weight: 750; letter-spacing: .135em; text-transform: uppercase; font-size: .82rem; margin-block-end: .9rem; }
 .heroText h1, .sectionTitle, .invitationCopy h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 800; text-wrap: balance; letter-spacing: -.035em; }
 .heroText h1 { font-size: clamp(2.65rem,5.7vw,5.15rem); line-height: 1; }
@@ -86,3 +85,23 @@
     .team li:nth-child(3) { animation-range: entry 6% cover 31%; }
   }
 }
+
+.latest { background: #fffaf2; color: var(--ink); }
+.latestIntro { text-align: center; color: #465466; margin: .9rem auto 1.8rem; max-width: 55ch; }
+.latestColumns { display: grid; gap: clamp(.75rem, 2vw, 1.45rem); }
+.latestRail { display: flex; flex-direction: column; min-width: 0; border: 1px solid #decfbb; background: #fffcf6; border-radius: .75rem; padding: clamp(.85rem, 1.6vw, 1.3rem); }
+.latestRail h3 { display: flex; gap: .6rem; align-items: center; font: 750 clamp(1.22rem, 2vw, 1.6rem)/1.2 Georgia, serif; }
+.latestRail h3 svg, .latestThumb svg { flex: none; width: 1.15rem; height: 1.15rem; color: #954508; }
+.latestRail li { border-bottom: 1px solid #e6dbcc; }
+.latestRail li a { display: grid; grid-template-columns: 4rem minmax(0, 1fr); min-height: 4rem; padding: .55rem 0; gap: .65rem; align-items: center; border-radius: .3rem; }
+.latestRail li a:hover strong { text-decoration: underline; text-underline-offset: .2em; }
+.latestThumb { width: 4rem; aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; background: #f9ecda; border-radius: .35rem; }
+.latestThumb img { width: 100%; height: 100%; object-fit: cover; }
+.latestText { display: grid; gap: .16rem; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.latestText > span { color: #804006; font-size: .74rem; font-weight: 650; }
+.latestText strong { font-size: .95rem; }
+.latestAll { margin-top: auto; padding-top: .65rem; min-height: 44px; display: inline-flex; width: fit-content; align-items: center; gap: .4rem; font-size: .875rem; font-weight: 750; }
+.latestAll:hover { text-decoration: underline; text-underline-offset: .2em; }
+.latestRail > ul { margin-top: .4rem; }
+.latestEmpty { margin: 1.15rem 0; color: #495769; font-size: .9rem; }
+@media (min-width: 850px) { .latestColumns { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
