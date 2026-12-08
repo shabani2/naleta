@@ -1,0 +1,17 @@
+@keyframes institutional-appear {
+  from { opacity: 0.78; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter { animation: institutional-appear 240ms ease-out; }
+
+  .card {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+
+  .card:hover, .card:focus-within {
+    transform: translateY(-3px);
+    box-shadow: 0 0.45rem 1rem rgb(17 37 57 / 0.1);
+  }
+}

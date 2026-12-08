@@ -3,6 +3,7 @@ import Link from "next/link";
 import { InstitutionalIntro } from "@/components/layout/institutional-intro";
 import { Button } from "@/components/ui/button";
 import { getSiteIdentity } from "@/lib/site";
+import styles from "@/components/layout/institutional-intro.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteIdentity();
@@ -19,7 +20,7 @@ export default async function AProposPage() {
   const site = await getSiteIdentity();
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-12 px-4 py-8 md:px-6 md:py-12">
-      <InstitutionalIntro current="/a-propos" title={"À propos de " + site.name} intro={site.tagline}>
+      <InstitutionalIntro current="/a-propos" title={"À propos de " + site.name} intro="À partir de Goma, nous racontons la République démocratique du Congo et faisons voyager ses histoires jusqu’à la diaspora et au-delà." illustration={{ src: "/institutionnel/goma.webp", alt: "Illustration de Goma, entre les quartiers de la ville et le lac Kivu" }}>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button asChild variant="accent"><Link href="/histoires">Lire les histoires</Link></Button>
           <Link className="inline-flex min-h-11 items-center rounded-md border border-white/40 px-4 text-sm font-medium hover:bg-white/10" href="/equipe">Découvrir l’équipe</Link>
@@ -28,12 +29,13 @@ export default async function AProposPage() {
       <section aria-labelledby="mission" className="max-w-3xl">
         <h2 id="mission" className="font-display text-2xl font-bold sm:text-3xl">Notre mission</h2>
         <p className="mt-4 leading-relaxed text-muted-foreground">{site.mission}</p>
+        <p className="mt-3 leading-relaxed text-muted-foreground">Notre point de départ est Goma, pas notre horizon. Nous voulons faire entendre les voix de toutes les provinces et donner aux lecteurs, au Congo comme ailleurs, des récits pour mieux comprendre le pays.</p>
       </section>
       <section aria-labelledby="methode">
         <h2 id="methode" className="font-display text-2xl font-bold sm:text-3xl">Comment naît un récit</h2>
         <ol className="mt-5 grid gap-4 md:grid-cols-3">
           {method.map((step, i) => (
-            <li key={step.title} className="rounded-xl border bg-card p-6">
+            <li key={step.title} className={`rounded-xl border bg-card p-6 ${styles.card}`}>
               <span className="text-sm font-semibold text-primary">0{i + 1}</span>
               <h3 className="mt-2 font-display text-xl font-bold">{step.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>

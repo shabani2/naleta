@@ -17,3 +17,7 @@ Pour chaque membre : nom public, fonction, une ou deux phrases de présentation 
 
 ## Recette
 Contrôler les trois routes, les liens croisés dans la navigation et le pied de page, l’accès clavier, les largeurs mobile/desktop, l’absence de fausses fiches et l’état sans adresse. Tester l’adresse officielle configurée (sujets préremplis, aucun message envoyé par la page). Le formulaire de contribution reste indépendant. Rejouer sur le domaine stable après déploiement.
+
+## Illustrations et aperçu staging
+
+Les bannières illustrent Goma et une réunion éditoriale ; ce ne sont pas des photos documentaires. Les cinq fiches de composition, issues de villes du Nord-Kivu et du Sud-Kivu, ne s’affichent qu’en staging si aucune fiche authentique n’a été approuvée. Un libellé les distingue de l’équipe réelle. L’identité publique met en avant Goma comme point de départ et une vocation congolaise, ouverte à la diaspora et au monde. Aucun profil d’aperçu n’est exposé par le code de production. Les transitions CSS prennent en compte la préférence système de mouvement réduit.
