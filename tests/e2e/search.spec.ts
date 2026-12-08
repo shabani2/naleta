@@ -36,18 +36,51 @@ test("recherche unifiée : accents, filtres URL, pagination, retrait et confiden
   expect(errors).toEqual([]);
 });
 
-test("navigation : champ desktop ou recherche dans le menu mobile", async ({ page }) => {
+test("Une lectrice ouvre la recherche depuis la navigation, puis lance Bibliothèques avec Entrée", async ({ page }) => {
   await page.goto("/");
-  if (page.viewportSize()!.width < 1280) {
-    await page.getByRole("button", { name: "Ouvrir le menu", exact: true }).click();
-    await page.getByLabel("Rechercher un récit", { exact: true }).fill("bibliotheques");
-    await page.getByRole("button", { name: "Lancer la recherche", exact: true }).click();
-  } else {
-    await page.getByLabel("Rechercher dans la bibliothèque", { exact: true }).fill("bibliotheques");
-    await page.getByRole("button", { name: "Lancer la recherche", exact: true }).click();
-  }
-  await expect(page).toHaveURL(/\/recherche\?q=bibliotheques/);
+  const header = page.getByRole("banner");
+  const navigation = page.viewportSize()!.width < 1280
+    ? header.getByRole("button", { name: "Ouvrir le menu", exact: true })
+    : header.getByRole("navigation", { name: "Navigation principale", exact: true });
+  const trigger = header.getByRole("button", { name: "Ouvrir la recherche", exact: true });
+  const input = header.getByRole("searchbox", { name: "Rechercher dans la bibliothèque" });
+  await expect(navigation).toBeVisible();
+  await expect(input).toBeHidden();
+  await trigger.focus();
+  await trigger.press("Enter");
+  await expect(input).toBeFocused();
+  await expect(navigation).toBeHidden();
+  await expect(trigger).toBeHidden();
+  await expect(header.locator("form button[type=submit]")).toHaveCount(0);
+  await input.fill(" bibliotheques ");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/\/recherche\?q=bibliotheques$/);
   await expect(page.getByRole("heading", { name: fixtures.video.title, exact: true })).toBeVisible();
+  await expect(input).toBeHidden();
+  await expect(trigger).toBeVisible();
+  await expect(navigation).toBeVisible();
+  const resultQuery = page.getByRole("main").getByRole("searchbox");
+  await resultQuery.fill("ecoles");
+  await resultQuery.press("Enter");
+  await expect(page.getByRole("heading", { name: fixtures.article.title, exact: true })).toBeVisible();
+});
+
+test("Un lecteur annule sa recherche incomplète et retrouve la loupe au clavier", async ({ page }) => {
+  await page.goto("/portraits");
+  const header = page.getByRole("banner");
+  const trigger = header.getByRole("button", { name: "Ouvrir la recherche", exact: true });
+  const input = header.getByRole("searchbox", { name: "Rechercher dans la bibliothèque" });
+  await trigger.click();
+  await input.fill("  ");
+  await input.press("Enter");
+  await expect(header.getByRole("alert")).toHaveText("Saisissez au moins deux caractères.");
+  await expect(page).toHaveURL(/\/portraits$/);
+  await input.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(input).toBeHidden();
+  await trigger.click();
+  await header.getByRole("button", { name: "Fermer la recherche", exact: true }).click();
+  await expect(trigger).toBeFocused();
 });
 
 test("filtres accessibles : type, rubrique et province", async ({ page }) => {
