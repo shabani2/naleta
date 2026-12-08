@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { publicCopy, type Language } from "@/features/i18n/language";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Menu, Search, BookOpen, LayoutDashboard, ChevronDown, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -22,19 +22,21 @@ const STATIC_LINKS = [
   { href: "/histoires", label: "Histoires" },
   { href: "/portraits", label: "Portraits" },
   { href: "/videos", label: "Vidéos" },
+  { href: "/contact", label: "Contact" },
   { href: "/a-propos", label: "À propos" },
   { href: "/equipe", label: "Notre équipe" },
-  { href: "/contact", label: "Contactez-nous" },
 ];
 
 export function SiteNav({
   categories,
   isStaff,
   language = "fr",
+  languageControl,
 }: {
   categories: NavCategory[];
   isStaff: boolean;
   language?: Language;
+  languageControl: ReactNode;
 }): React.JSX.Element {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -70,7 +72,7 @@ export function SiteNav({
     router.push("/recherche?" + new URLSearchParams({ q: term }).toString());
   }
   const copy = publicCopy[language];
-  const labels: Record<string, string> = { "/": copy.home, "/histoires": copy.stories, "/portraits": copy.portraits, "/videos": copy.videos };
+  const labels: Record<string, string> = { "/": copy.home, "/histoires": copy.stories, "/portraits": copy.portraits, "/videos": copy.videos, "/contact": copy.contact, "/a-propos": copy.about, "/equipe": copy.team };
   const links = [
     ...STATIC_LINKS.slice(0, 2),
     ...categories.slice(0, 4).map((c) => ({ href: `/histoires?categorie=${c.slug}`, label: c.name })),
@@ -79,6 +81,7 @@ export function SiteNav({
   const cta = { href: "/apporter-mon-histoire", label: "Apporter mon histoire" };
   return (
     <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+      {!searchOpen && languageControl}
       <nav aria-label="Navigation principale" hidden={searchOpen} className={searchOpen ? "hidden" : "hidden items-center gap-1 xl:flex"}>
         {STATIC_LINKS.filter((link) => ["/histoires", "/portraits", "/videos"].includes(link.href)).map((link) => (
           <Button key={link.href + link.label} variant="ghost" asChild className="px-3 text-night-foreground hover:bg-white/10 hover:text-white">
@@ -88,8 +91,8 @@ export function SiteNav({
         {categories.length > 0 && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="text-night-foreground hover:bg-white/10 hover:text-white" aria-label="Parcourir les rubriques"><BookOpen className="h-4 w-4" aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{categories.map((category) => <DropdownMenuItem key={category.slug} asChild><Link href={`/histoires?categorie=${category.slug}`}>{category.name}</Link></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="px-3 text-night-foreground hover:bg-white/10 hover:text-white" aria-label="Découvrir Naleta">
-              Naleta <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            <Button variant="ghost" className="px-3 text-night-foreground hover:bg-white/10 hover:text-white">
+              {copy.contact} <ChevronDown className="h-4 w-4" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>

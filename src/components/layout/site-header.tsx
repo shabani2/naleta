@@ -18,12 +18,12 @@ export async function SiteHeader(): Promise<React.JSX.Element> {
   ]);
   return (
     <header className="sticky top-0 z-40 border-b bg-night text-night-foreground">
-      <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-4 px-4 md:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-2 px-4 md:gap-4 md:px-6">
         <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`${site.name} — ${publicCopy[language].home.toLowerCase()}`}>
           <BrandLogo decorative />
         </Link>
-        <SiteNav categories={categories} isStaff={!!user} language={language} />
-        <ReadingLanguageControl key={language} language={language} />
+        <SiteNav categories={categories} isStaff={!!user} language={language}
+          languageControl={<ReadingLanguageControl key={language} language={language} />} />
       </div>
     </header>
   );

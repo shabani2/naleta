@@ -12,7 +12,7 @@ export function languageOrDefault(value: unknown): Language {
 }
 
 export const publicCopy = {
-  fr: { language: "Langue de lecture", home: "Accueil", stories: "Histoires", portraits: "Portraits", videos: "Vidéos", auto: "Traduction automatique", fallback: "Traduction indisponible. Le texte original est affiché.", original: "Texte original", allStories: "Toutes les histoires", transcript: "Transcription" },
-  en: { language: "Reading language", home: "Home", stories: "Stories", portraits: "Profiles", videos: "Videos", auto: "Machine translation", fallback: "Translation unavailable. The original is shown.", original: "Original text", allStories: "All stories", transcript: "Transcript" },
-  sw: { language: "Lugha ya kusoma", home: "Mwanzo", stories: "Hadithi", portraits: "Wasifu", videos: "Video", auto: "Tafsiri ya kiotomatiki", fallback: "Tafsiri haipatikani. Maandishi asilia yanaonyeshwa.", original: "Maandishi asilia", allStories: "Hadithi zote", transcript: "Nakala ya mazungumzo" },
+  fr: { contact: "Contact", about: "À propos", team: "Notre équipe", language: "Langue de lecture", home: "Accueil", stories: "Histoires", portraits: "Portraits", videos: "Vidéos", auto: "Traduction automatique", fallback: "Traduction indisponible. Le texte original est affiché.", original: "Texte original", allStories: "Toutes les histoires", transcript: "Transcription" },
+  en: { contact: "Contact", about: "About us", team: "Our team", language: "Reading language", home: "Home", stories: "Stories", portraits: "Profiles", videos: "Videos", auto: "Machine translation", fallback: "Translation unavailable. The original is shown.", original: "Original text", allStories: "All stories", transcript: "Transcript" },
+  sw: { contact: "Wasiliana nasi", about: "Kuhusu sisi", team: "Timu yetu", language: "Lugha ya kusoma", home: "Mwanzo", stories: "Hadithi", portraits: "Wasifu", videos: "Video", auto: "Tafsiri ya kiotomatiki", fallback: "Tafsiri haipatikani. Maandishi asilia yanaonyeshwa.", original: "Maandishi asilia", allStories: "Hadithi zote", transcript: "Nakala ya mazungumzo" },
 } as const;
