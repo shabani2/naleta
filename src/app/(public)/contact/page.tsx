@@ -1,48 +1,52 @@
 import type { Metadata } from "next";
-
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import Link from "next/link";
+import { ArrowUpRight, BookOpen, Handshake, Mail, MessageSquareWarning } from "lucide-react";
+import { InstitutionalIntro } from "@/components/layout/institutional-intro";
+import { Button } from "@/components/ui/button";
 import { getSiteIdentity } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Contacter l'équipe de Naleta Story.",
-};
+export const metadata: Metadata = { title: "Contactez-nous", description: "Joindre la rédaction de Naleta Story, proposer un récit ou signaler une correction." };
 
-export default async function ContactPage(): Promise<React.JSX.Element> {
+const topics = [
+  { title: "Proposer une histoire", description: "Racontez une initiative ou recommandez un parcours. Le formulaire vous donne une référence pour vos échanges avec l’équipe.", icon: BookOpen, href: "/apporter-mon-histoire", cta: "Ouvrir le formulaire" },
+  { title: "Signaler une correction", description: "Indiquez le lien du contenu, le passage concerné et, si possible, une source qui permet de vérifier la correction.", icon: MessageSquareWarning, subject: "Demande de correction — Naleta Story", cta: "Écrire à la rédaction" },
+  { title: "Presse et partenariats", description: "Présentez votre organisation, l’objet de la demande et l’échéance si elle est déjà connue.", icon: Handshake, subject: "Presse et partenariats — Naleta Story", cta: "Contacter l’équipe" },
+] as const;
+
+export default async function ContactPage() {
   const site = await getSiteIdentity();
+  const email = site.contactEmail;
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-6">
-      <h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">Contact</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-        Une question, un signalement, une proposition de partenariat : écrivez à l’équipe.
-      </p>
-      <div className="mt-8 max-w-2xl">
-        {site.contactEmail ? (
-          <div className="rounded-xl border bg-card p-6">
-            <p className="font-display text-lg font-semibold">Email de la rédaction</p>
-            <p className="mt-2">
-              <a
-                href={`mailto:${site.contactEmail}`}
-                className="text-lg font-medium text-primary hover:underline"
-              >
-                {site.contactEmail}
-              </a>
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Réponse sous quelques jours ouvrés. Aucun formulaire automatique : votre message
-              arrive directement à l’équipe.
-            </p>
-          </div>
-        ) : (
-          <Alert>
-            <AlertTitle>Coordonnées en cours de validation</AlertTitle>
-            <AlertDescription>
-              L’adresse de contact officielle n’est pas encore configurée. Revenez bientôt :
-              aucun formulaire factice ne remplace un vrai moyen de joindre l’équipe.
-            </AlertDescription>
-          </Alert>
-        )}
-      </div>
+    <div className="mx-auto w-full max-w-[1280px] space-y-10 px-4 py-8 md:px-6 md:py-12">
+      <InstitutionalIntro current="/contact" title="Contactez-nous" intro="Une question, une correction ou une idée d’histoire ? Choisissez ci-dessous la voie qui correspond à votre demande." />
+      <section aria-labelledby="motif">
+        <h2 id="motif" className="font-display text-2xl font-bold sm:text-3xl">Pourquoi nous écrivez-vous ?</h2>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          {topics.map((topic) => (
+            <article key={topic.title} className="flex flex-col gap-3 rounded-xl border bg-card p-6">
+              <topic.icon className="h-6 w-6 text-primary" aria-hidden="true" />
+              <h3 className="font-display text-xl font-semibold">{topic.title}</h3>
+              <p className="flex-1 text-sm leading-relaxed text-muted-foreground">{topic.description}</p>
+              {"href" in topic ? <Button asChild variant="outline"><Link href={topic.href}>{topic.cta}</Link></Button>
+                : email ? <Button asChild variant="outline"><a href={"mailto:" + email + "?subject=" + encodeURIComponent(topic.subject)}>{topic.cta}</a></Button> : null}
+            </article>
+          ))}
+        </div>
+      </section>
+      <section aria-labelledby="contact-direct" className="rounded-xl border bg-card p-6">
+        <h2 id="contact-direct" className="flex items-center gap-3 font-display text-2xl font-bold">
+          <Mail className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> Contact direct
+        </h2>
+        {email
+          ? <a href={"mailto:" + email} className="mt-3 inline-block break-all font-medium text-primary underline underline-offset-4">{email}</a>
+          : <p className="mt-3 text-muted-foreground">L’adresse publique de la rédaction n’est pas encore affichée. Vous pouvez toujours proposer un récit via le formulaire.</p>}
+        <p className="mt-3 text-sm text-muted-foreground">Évitez de joindre des pièces d’identité ou des coordonnées privées qui ne sont pas nécessaires à votre demande.</p>
+        {site.socialLinks.length > 0 && <ul aria-label="Réseaux officiels" className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+          {site.socialLinks.map((link) => <li key={link.url}>
+            <a href={link.url} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">{link.label}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></a>
+          </li>)}
+        </ul>}
+      </section>
     </div>
   );
 }
