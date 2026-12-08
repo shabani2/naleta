@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,7 +37,7 @@ export function SearchForm({ filters, categories, error }: { filters: SearchFilt
     <form action="/recherche" method="get" aria-label="Rechercher dans les récits" className="space-y-5">
       <div className="space-y-2">
         <Label htmlFor="search-query">Que recherchez-vous ?</Label>
-        <div className="flex gap-2"><Input id="search-query" name="q" type="search" defaultValue={filters.q} maxLength={100} placeholder="Un talent, une initiative, un sujet…" aria-invalid={error || undefined} className="min-w-0 bg-card" /><Button type="submit" className="shrink-0"><Search aria-hidden="true" className="h-4 w-4" /><span className="sr-only sm:not-sr-only">Rechercher</span></Button></div>
+        <Input id="search-query" name="q" type="search" defaultValue={filters.q} maxLength={100} enterKeyHint="search" placeholder="Un talent, une initiative, un sujet…" aria-invalid={error || undefined} className="min-w-0 bg-card" />
       </div>
       <div className="hidden grid-cols-4 gap-4 lg:grid"><Filters filters={filters} categories={categories} prefix="desktop" /></div>
       <div className="hidden lg:block"><Button type="submit" variant="outline">Appliquer les filtres</Button></div>
