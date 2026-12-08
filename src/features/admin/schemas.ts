@@ -47,7 +47,7 @@ export const adminFiltersSchema = z.object({
 export const auditFiltersSchema = z.object({
   page: z.coerce.number().int().min(1).max(10000).default(1),
   action: z.string().regex(/^[a-z_.]*$/).max(80).default(""),
-  type: z.enum(["", "User", "SiteSettings", "Article", "Portrait", "Video", "Category", "MediaAsset", "Contribution"]).default(""),
+  type: z.enum(["", "User", "SiteSettings", "Article", "Portrait", "Video", "Category", "MediaAsset", "Contribution", "VisitorComment"]).default(""),
   from: z.union([z.iso.date(), z.literal("")]).default(""),
   to: z.union([z.iso.date(), z.literal("")]).default(""),
 }).refine((v) => !v.from || !v.to || v.from <= v.to);
