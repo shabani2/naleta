@@ -1,3 +1,4 @@
+import type { Language } from "@/features/i18n/language";
 import type { Article, ArticleStatus, Prisma } from "@prisma/client";
 
 import { audit } from "@/lib/audit";
@@ -80,6 +81,7 @@ function requirePermission(
 export async function createDraft(
   user: SessionUser,
   raw: CreateArticleInput,
+  sourceLanguage: Language = "fr",
 ): Promise<ServiceResult<Article>> {
   const denied = requirePermission(user, "article.create");
   if (denied) return denied;
@@ -117,6 +119,7 @@ export async function createDraft(
     const article = await db.$transaction(async (tx) => {
       const created = await tx.article.create({
         data: {
+          sourceLanguage,
           id: newId(),
           title: parsed.data.title,
           slug: finalSlug,

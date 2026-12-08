@@ -1,3 +1,6 @@
+import { readingLanguage } from "@/features/i18n/preference";
+import { publicCopy } from "@/features/i18n/language";
+import { translatePublishedContent } from "@/features/i18n/translator";
 import { CommentSection, PhotoCommentsLink } from "@/features/comments/comment-section";
 import { RelatedContent } from "@/features/search/related-content";
 import Link from "next/link";
@@ -59,8 +62,12 @@ export default async function VideoPage({
   params: Promise<{ slug: string }>;
 }): Promise<React.JSX.Element> {
   const { slug } = await params;
-  const video = await getPublicVideoBySlug(slug);
-  if (!video) notFound();
+  const source = await getPublicVideoBySlug(slug);
+  if (!source) notFound();
+  const language = await readingLanguage();
+  const copy = publicCopy[language];
+  const local = await translatePublishedContent(source, language, { title: source.title, excerpt: source.excerpt, transcript: source.transcript }, source.descriptionJson);
+  const video = { ...source, ...local.fields, descriptionJson: local.document ?? source.descriptionJson };
   const site = await getSiteIdentity();
   const date = video.publishedAt ?? video.createdAt;
   const normalized = normalizeVideoUrl(video.sourceUrl);
@@ -69,21 +76,24 @@ export default async function VideoPage({
 
   return (
     <article className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-6">
-      <Breadcrumb>
+      <Breadcrumb lang={language}>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink href="/">Accueil</BreadcrumbLink>
+            <BreadcrumbLink href="/">{copy.home}</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink href="/videos">Vidéos</BreadcrumbLink>
+            <BreadcrumbLink href="/videos">{copy.videos}</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>{video.title}</BreadcrumbPage>
+            <BreadcrumbPage><span lang={local.language}>{video.title}</span></BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
+      {local.state !== "original" && <p lang={language} className="mx-auto mt-4 max-w-[44rem] rounded-md border px-3 py-2 text-sm text-muted-foreground">
+        {local.state === "translated" ? copy.auto : copy.fallback}
+      </p>}
 
       <div className="mx-auto mt-8 max-w-4xl">
         <div className="flex flex-wrap items-center gap-2">
@@ -91,11 +101,11 @@ export default async function VideoPage({
           <Badge variant="secondary">{providerLabel}</Badge>
           {duration && <Badge variant="outline">{duration}</Badge>}
         </div>
-        <h1 className="font-display mt-4 text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+        <h1 lang={local.language} className="font-display mt-4 text-3xl font-bold leading-tight tracking-tight md:text-5xl">
           {video.title}
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground md:text-xl">
-          {video.excerpt}
+          <span lang={local.language}>{video.excerpt}</span>
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y py-3">
           <p className="text-sm text-muted-foreground">
@@ -133,13 +143,13 @@ export default async function VideoPage({
       </div>
 
       <div className="mx-auto mt-8 max-w-[44rem]">
-        <ArticleBody doc={video.descriptionJson as unknown as TipTapDoc} />
+        <div lang={local.language}><ArticleBody doc={video.descriptionJson as unknown as TipTapDoc} /></div>
 
         {video.transcript && (
-          <section aria-label="Transcription" className="mt-10">
-            <h2 className="font-display text-2xl font-bold tracking-tight">Transcription</h2>
+          <section aria-label={copy.transcript} className="mt-10">
+            <h2 className="font-display text-2xl font-bold tracking-tight">{copy.transcript}</h2>
             <div className="mt-4 whitespace-pre-line rounded-xl border bg-card p-6 text-sm leading-relaxed">
-              {video.transcript}
+              <span lang={local.language}>{video.transcript}</span>
             </div>
           </section>
         )}

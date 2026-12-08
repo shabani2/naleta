@@ -1,3 +1,4 @@
+import type { Language } from "@/features/i18n/language";
 import type { ArticleStatus, Prisma } from "@prisma/client";
 
 import { audit } from "@/lib/audit";
@@ -78,6 +79,7 @@ function parseAchievements(value: unknown): string[] {
 export async function createPortrait(
   user: SessionUser,
   raw: CreatePortraitInput,
+  sourceLanguage: Language = "fr",
 ): Promise<ServiceResult<{ id: string; slug: string }>> {
   const no = denied(user, "article.create");
   if (no) return no;
@@ -117,6 +119,7 @@ export async function createPortrait(
     const portrait = await db.$transaction(async (tx) => {
       const created = await tx.portrait.create({
         data: {
+          sourceLanguage,
           id: newId(),
           fullName: parsed.data.fullName,
           slug: finalSlug,

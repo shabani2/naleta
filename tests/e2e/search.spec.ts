@@ -51,7 +51,7 @@ test("Une lectrice ouvre la recherche depuis la navigation, puis lance Biblioth√
   await expect(input).toBeFocused();
   await expect(navigation).toBeHidden();
   await expect(trigger).toBeHidden();
-  await expect(header.locator("form button[type=submit]")).toHaveCount(0);
+  await expect(header.getByRole("search", { name: "Recherche dans la navigation" }).locator("button[type=submit]")).toHaveCount(0);
   await input.fill(" bibliotheques ");
   await input.press("Enter");
   await expect(page).toHaveURL(/\/recherche\?q=bibliotheques$/);

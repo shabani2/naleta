@@ -965,3 +965,12 @@ Les anciennes descriptions sont conservées pour la continuité.
 ## M2 — Coordonnées publiques facultatives
 - Ajout sollicité sur les portraits : liens vers les réseaux, site web, canal libre, téléphone, e-mail et adresse professionnelle. L’affichage public est limité à la fiche, avec icônes et accord de diffusion explicite. Aucun remplissage automatique des portraits existants.
 - Gestion séparée via « Coordonnées publiques » dans la fiche admin : possibilité de retirer l’affichage sans dépublier. Migration additive `0013_portrait_public_contact`. Contrôles unitaires, intégration PostgreSQL et navigateur ajoutés dans les suites existantes.
+
+
+## Traduction éditoriale FR/EN/SW — 8 décembre 2026
+
+- Périmètre explicitement demandé : implémentation Cloudflare Workers AI Free dans la PR 16 existante, sans fusion ni configuration d’hébergement lors de cette reprise.
+- Une fiche source, URL stable, langue de création et sélecteur persistant déjà présents. Modèle fixe @cf/meta/m2m100-1.2b, cache serveur par texte/paire de langues et retour à l’original.
+- Complément : traduction de la description vidéo, liste fermée des champs transmis, configuration désactivée par défaut dans .env.example et régressions simulées du cache, des six sens et du repli.
+- Contrôle verify réussi sur 0253087 avant modification. Vérifications du nouveau commit à exécuter par GitHub Actions ; aucun résultat nouveau présumé ici. Aucun test local ni smoke Docker exécuté : travail demandé directement sur GitHub.
+- Activation réelle, forfait du compte et qualité kiswahili non vérifiés. Interface complète, recherche multilingue et autres contenus hors lot. Aucune validation propriétaire déduite.

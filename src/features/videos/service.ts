@@ -1,3 +1,4 @@
+import type { Language } from "@/features/i18n/language";
 import type { ArticleStatus, Prisma } from "@prisma/client";
 
 import { audit } from "@/lib/audit";
@@ -71,6 +72,7 @@ function denied(user: SessionUser, action: Parameters<typeof can>[1]): ServiceRe
 export async function createVideo(
   user: SessionUser,
   raw: CreateVideoInput,
+  sourceLanguage: Language = "fr",
 ): Promise<ServiceResult<{ id: string; slug: string }>> {
   const no = denied(user, "article.create");
   if (no) return no;
@@ -116,6 +118,7 @@ export async function createVideo(
     const video = await db.$transaction(async (tx) => {
       const created = await tx.video.create({
         data: {
+          sourceLanguage,
           id: newId(),
           title: parsed.data.title,
           slug: finalSlug,

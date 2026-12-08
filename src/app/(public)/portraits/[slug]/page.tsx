@@ -1,3 +1,6 @@
+import { readingLanguage } from "@/features/i18n/preference";
+import { publicCopy } from "@/features/i18n/language";
+import { translatePublishedContent } from "@/features/i18n/translator";
 import { CommentSection, PhotoCommentsLink } from "@/features/comments/comment-section";
 import { RelatedContent } from "@/features/search/related-content";
 import Link from "next/link";
@@ -58,8 +61,12 @@ export default async function PortraitPage({
   params: Promise<{ slug: string }>;
 }): Promise<React.JSX.Element> {
   const { slug } = await params;
-  const portrait = await getPublicPortraitBySlug(slug).catch(() => null);
-  if (!portrait) notFound();
+  const source = await getPublicPortraitBySlug(slug).catch(() => null);
+  if (!source) notFound();
+  const language = await readingLanguage();
+  const copy = publicCopy[language];
+  const local = await translatePublishedContent(source, language, { profession: source.profession, bioExcerpt: source.bioExcerpt }, source.bodyJson);
+  const portrait = { ...source, ...local.fields, bodyJson: local.document ?? source.bodyJson };
   const site = await getSiteIdentity();
   const date = portrait.publishedAt ?? portrait.createdAt;
   const location = [portrait.locationLabel, portrait.province].filter(Boolean).join(" · ");
@@ -67,14 +74,14 @@ export default async function PortraitPage({
 
   return (
     <article className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-6">
-      <Breadcrumb>
+      <Breadcrumb lang={language}>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink href="/">Accueil</BreadcrumbLink>
+            <BreadcrumbLink href="/">{copy.home}</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink href="/portraits">Portraits</BreadcrumbLink>
+            <BreadcrumbLink href="/portraits">{copy.portraits}</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
@@ -82,6 +89,9 @@ export default async function PortraitPage({
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
+      {local.state !== "original" && <p lang={language} className="mx-auto mt-4 max-w-[44rem] rounded-md border px-3 py-2 text-sm text-muted-foreground">
+        {local.state === "translated" ? copy.auto : copy.fallback}
+      </p>}
 
       <div className="mx-auto mt-8 grid max-w-5xl gap-8 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start">
         <div>
@@ -118,12 +128,12 @@ export default async function PortraitPage({
           <h1 className="font-display mt-4 text-3xl font-bold leading-tight tracking-tight md:text-5xl">
             {portrait.fullName}
           </h1>
-          <p className="mt-2 text-lg font-medium text-primary">{portrait.profession}</p>
+          <p className="mt-2 text-lg font-medium text-primary"><span lang={local.language}>{portrait.profession}</span></p>
           {location && (
             <p className="mt-1 text-sm text-muted-foreground">{location}</p>
           )}
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-            {portrait.bioExcerpt}
+            <span lang={local.language}>{portrait.bioExcerpt}</span>
           </p>
           {portrait.skills.length > 0 && (
             <section aria-labelledby="portrait-skills" className="mt-5">
@@ -147,7 +157,7 @@ export default async function PortraitPage({
       <div className="mx-auto mt-10 max-w-[44rem]">
         <h2 className="font-display text-2xl font-bold tracking-tight">Son parcours</h2>
         <div className="mt-4">
-          <ArticleBody doc={portrait.bodyJson as unknown as TipTapDoc} allowPhotoComments />
+          <div lang={local.language}><ArticleBody doc={portrait.bodyJson as unknown as TipTapDoc} allowPhotoComments /></div>
         </div>
 
         {achievements.length > 0 && (

@@ -1,5 +1,8 @@
 "use client";
 
+import { SourceLanguageField } from "@/features/i18n/language-control";
+import type { Language } from "@/features/i18n/language";
+
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
@@ -12,7 +15,7 @@ import { createVideoAction } from "@/features/videos/actions";
 
 const initialState = {};
 
-export function NewVideoForm({ categories }: { categories: { id: string; name: string }[] }): React.JSX.Element {
+export function NewVideoForm({ categories, language }: { categories: { id: string; name: string }[]; language: Language }): React.JSX.Element {
   const [state, formAction, pending] = useActionState<Awaited<ReturnType<typeof createVideoAction>>, FormData>(createVideoAction, initialState);
   const router = useRouter();
 
@@ -22,6 +25,7 @@ export function NewVideoForm({ categories }: { categories: { id: string; name: s
 
   return (
     <form action={formAction} className="max-w-2xl space-y-5" aria-label="Créer un brouillon de vidéo">
+      <SourceLanguageField language={language} />
       {state.error && (
         <Alert variant="destructive" role="alert">
           <AlertDescription>{state.error}</AlertDescription>

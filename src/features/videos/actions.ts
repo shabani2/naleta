@@ -1,5 +1,8 @@
 "use server";
 
+import { isLanguage } from "@/features/i18n/language";
+import { readingLanguage } from "@/features/i18n/preference";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -43,6 +46,7 @@ export async function createVideoAction(_state: ActionState, formData: FormData)
   const user = await getSessionUser();
   if (!user) return { error: "Connexion requise." };
   const rawDuration = formString(formData, "durationSeconds");
+  const preferred = formString(formData, "sourceLanguage");
   const result = await createVideo(user, {
     title: formString(formData, "title"),
     excerpt: formString(formData, "excerpt"),
@@ -50,7 +54,7 @@ export async function createVideoAction(_state: ActionState, formData: FormData)
     categoryId: formString(formData, "categoryId"),
     durationSeconds: rawDuration ? Number(rawDuration) : undefined,
     transcript: formString(formData, "transcript") || undefined,
-  });
+  }, isLanguage(preferred) ? preferred : await readingLanguage());
   if (!result.ok) return toState(result);
   revalidateVideoPaths();
   return { createdId: result.data.id };
