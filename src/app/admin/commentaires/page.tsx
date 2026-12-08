@@ -1,3 +1,5 @@
+import { OperationsFrame, OperationsHeading } from "@/components/admin/operations-frame";
+import styles from "@/components/admin/operations.module.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -45,12 +47,9 @@ export default async function AdminCommentsPage({
   const lastPage = Math.max(1, Math.ceil(count / PER_PAGE));
 
   return (
-    <div className="mx-auto grid max-w-4xl gap-5">
-      <header>
-        <h1 className="text-3xl font-bold">Commentaires</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Vérifiez les messages avant publication. Masquez ceux qui contiennent des coordonnées privées ou qui ne respectent pas les règles éditoriales.</p>
-      </header>
-      <nav aria-label="Filtrer les commentaires par statut" className="flex flex-wrap gap-2">
+    <OperationsFrame>
+      <OperationsHeading section="Modération" title="Commentaires" description="Vérifiez les messages avant publication. Masquez ceux qui contiennent des coordonnées privées ou ne respectent pas les règles éditoriales." />
+      <nav aria-label="Filtrer les commentaires par statut" className={`flex flex-wrap gap-3 ${styles.statusFilters}`}>
         {STATUSES.map(({ value, label }) => (
           <Link key={value} href={`/admin/commentaires?statut=${value}`} aria-current={value === status ? "page" : undefined}
             className={`rounded-full border px-3 py-1.5 text-sm ${value === status ? "bg-primary text-primary-foreground" : "bg-background"}`}>
@@ -72,10 +71,10 @@ export default async function AdminCommentsPage({
                   ? { href: `/photos/${comment.media.id}#commentaires`, name: `Image · ${comment.media.altText || "Voir l’image"}` }
                   : null;
           return (
-            <li key={comment.id} className="min-w-0 rounded-xl border bg-card p-4">
+            <li key={comment.id} className={styles.listCard}>
               {resource && <Link href={resource.href} className="block break-words text-sm font-medium text-primary underline">{resource.name}</Link>}
               <p className="mt-2 break-words text-sm font-semibold">{comment.displayName} · <time dateTime={comment.createdAt.toISOString()}>{formatDate.format(comment.createdAt)} UTC</time></p>
-              <p className="mt-2 whitespace-pre-wrap break-words">{comment.body}</p>
+              <p className="mt-3 max-w-[78ch] whitespace-pre-wrap break-words rounded-md border-l-2 border-amber-500 bg-muted/45 px-4 py-3 leading-relaxed">{comment.body}</p>
               <ModerationForm id={comment.id} status={comment.status} />
             </li>
           );
@@ -87,6 +86,6 @@ export default async function AdminCommentsPage({
           {page < lastPage && <Link href={`/admin/commentaires?statut=${status}&page=${page + 1}`}>Page suivante</Link>}
         </nav>
       )}
-    </div>
+    </OperationsFrame>
   );
 }

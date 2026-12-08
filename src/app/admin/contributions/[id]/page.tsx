@@ -1,3 +1,4 @@
+import { OperationsFrame, OperationsHeading } from "@/components/admin/operations-frame";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -40,13 +41,10 @@ export default async function ContributionDetailPage({
   ]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="font-mono text-xs text-muted-foreground">{result.data.publicReference}</p>
-        <h1 className="font-display mt-1 line-clamp-2 break-words text-2xl font-bold tracking-tight md:text-3xl">
-          {result.data.title}
-        </h1>
-      </div>
+    <OperationsFrame>
+      <OperationsHeading section="Dossier de contribution" title={result.data.title}>
+        <p className="mt-2 font-mono text-xs">{result.data.publicReference}</p>
+      </OperationsHeading>
       <ContributionDetail
         contribution={result.data}
         staff={staff}
@@ -55,6 +53,6 @@ export default async function ContributionDetailPage({
         mailEnabled={env.MAIL_ENABLED}
         mailRoute={resolveContributionMailRoute(env, "editorial-reply", result.data.submitterEmail)}
       />
-    </div>
+    </OperationsFrame>
   );
 }

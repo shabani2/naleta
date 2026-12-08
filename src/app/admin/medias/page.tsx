@@ -1,3 +1,5 @@
+import { OperationsFrame, OperationsHeading } from "@/components/admin/operations-frame";
+import styles from "@/components/admin/operations.module.css";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -51,33 +53,32 @@ export default async function AdminMediasPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Bibliothèque de médias</h1>
+    <OperationsFrame>
+      <OperationsHeading section="Ressources éditoriales" title="Bibliothèque de médias" description="Retrouvez les images et vérifiez leurs textes alternatifs, crédits et usages.">
         <p className="mt-1 text-sm text-muted-foreground" role="status">
           {total} média{total > 1 ? "s" : ""} — page {safePage} sur {totalPages}
         </p>
-      </div>
+      </OperationsHeading>
 
       <MediaUploadForm />
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className={`flex flex-wrap items-end gap-4 ${styles.toolbar}`}>
         <form action="/admin/medias" method="get" className="flex flex-wrap items-end gap-2" aria-label="Rechercher">
           <div className="space-y-1">
             <Label htmlFor="media-search">Rechercher un nom, une description ou un crédit</Label>
-            <Input id="media-search" name="q" defaultValue={q} placeholder="mot-clé…" className="w-64" />
+            <Input id="media-search" name="q" defaultValue={q} placeholder="mot-clé…" className="w-full max-w-80" />
           </div>
           {usage !== "all" && <input type="hidden" name="usage" value={usage} />}
           <Button type="submit" variant="outline">Rechercher</Button>
         </form>
-        <div className="flex gap-2" role="group" aria-label="Filtrer par usage">
-          <Link href={href({ usage: "all", page: 1 })}>
+        <div className={`flex flex-wrap gap-3 ${styles.statusFilters}`} role="group" aria-label="Filtrer par usage">
+          <Link href={href({ usage: "all", page: 1 })} aria-current={usage === "all" ? "page" : undefined}>
             <Badge variant={usage === "all" ? "default" : "outline"}>Tous</Badge>
           </Link>
-          <Link href={href({ usage: "used", page: 1 })}>
+          <Link href={href({ usage: "used", page: 1 })} aria-current={usage === "used" ? "page" : undefined}>
             <Badge variant={usage === "used" ? "default" : "outline"}>Utilisés</Badge>
           </Link>
-          <Link href={href({ usage: "unused", page: 1 })}>
+          <Link href={href({ usage: "unused", page: 1 })} aria-current={usage === "unused" ? "page" : undefined}>
             <Badge variant={usage === "unused" ? "default" : "outline"}>Inutilisés</Badge>
           </Link>
         </div>
@@ -88,7 +89,7 @@ export default async function AdminMediasPage({
           {items.map((media) => {
             const used = media.usage.covers + media.usage.inline + media.usage.thumbnails;
             return (
-              <li key={media.id} className="overflow-hidden rounded-xl border bg-card">
+              <li key={media.id} className={styles.panel}>
                 <span className="block aspect-video w-full overflow-hidden bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -142,6 +143,6 @@ export default async function AdminMediasPage({
           </PaginationContent>
         </Pagination>
       )}
-    </div>
+    </OperationsFrame>
   );
 }

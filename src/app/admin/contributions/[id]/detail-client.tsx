@@ -188,7 +188,7 @@ export function ContributionDetail({
         </Alert>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
         <div className="flex items-center gap-3">
           <Badge variant={STATUS_VARIANT[status] ?? "outline"}>
             {STATUS_LABEL[status] ?? status}
@@ -512,7 +512,7 @@ export function ContributionDetail({
               )}
             </div>
             <Separator />
-            <div className="space-y-2 rounded-md bg-muted/50 p-3 text-sm">
+            <div className="space-y-2 rounded-md border-l-4 border-amber-600 bg-muted/50 p-3 text-sm">
               <h3 className="font-semibold">Contact privé</h3>
               <p>{contribution.submitterName}</p>
               <p className="break-all text-muted-foreground">{contribution.submitterEmail}</p>

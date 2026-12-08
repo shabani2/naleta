@@ -1,3 +1,5 @@
+import { EditorialSwitch, WorkspaceHeading } from "../_editorial/editorial-workspace";
+import styles from "../_editorial/editorial-workspace.module.css";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -56,24 +58,20 @@ export default async function AdminPortraitsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Portraits</h1>
+      <WorkspaceHeading title="Portraits" kicker="Catalogue de la rédaction" description="Suivez les parcours préparés par la rédaction et leur statut de publication.">
+        <Button variant="accent" asChild><Link href="/admin/portraits/nouveau">Créer un portrait</Link></Button>
+      </WorkspaceHeading>
+      <EditorialSwitch current="portraits" />
           <p className="mt-1 text-sm text-muted-foreground" role="status">
             {total} portrait{total > 1 ? "s" : ""} — page {page} sur {totalPages}
           </p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/portraits/nouveau">Créer un portrait</Link>
-        </Button>
-      </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
-        <Link href={href({ statut: "", page: 1 })}>
+      <div className={`${styles.filterBar} flex flex-wrap gap-2`} role="group" aria-label="Filtrer par statut">
+        <Link href={href({ statut: "", page: 1 })} aria-current={!status ? "true" : undefined}>
           <Badge variant={!status ? "default" : "outline"}>Tous</Badge>
         </Link>
         {Object.entries(STATUS_LABEL).map(([value, label]) => (
-          <Link key={value} href={href({ statut: value, page: 1 })}>
+          <Link key={value} href={href({ statut: value, page: 1 })} aria-current={status === value ? "true" : undefined}>
             <Badge variant={status === value ? "default" : "outline"}>{label}</Badge>
           </Link>
         ))}
@@ -81,7 +79,7 @@ export default async function AdminPortraitsPage({
 
       {items.length > 0 ? (
         <>
-          <div className="hidden rounded-xl border bg-card md:block">
+          <div className={`${styles.listSurface} hidden rounded-xl border bg-card md:block`}>
             <Table>
               <TableHeader>
                 <TableRow>

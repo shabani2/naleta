@@ -1,3 +1,5 @@
+import styles from "../../_editorial/editorial-workspace.module.css";
+import { EditorBack, WorkspaceHeading } from "../../_editorial/editorial-workspace";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -72,12 +74,10 @@ export default async function EditVideoPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display line-clamp-2 text-2xl font-bold tracking-tight md:text-3xl">
-          {video.title}
-        </h1>
-      </div>
+    <div className={`${styles.editorSurface} space-y-6`}>
+      <EditorBack kind="videos" />
+      <WorkspaceHeading title={video.title} kicker="Édition • Vidéos">
+      </WorkspaceHeading>
       <VideoEditor
         video={dto}
         categories={categories}

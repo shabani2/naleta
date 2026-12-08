@@ -1,3 +1,4 @@
+import { OperationsFrame, OperationsHeading } from "@/components/admin/operations-frame";
 import type { Metadata } from "next";
 
 import { listCategoriesAdmin } from "@/features/categories/service";
@@ -17,11 +18,9 @@ export default async function CategoriesPage(): Promise<React.JSX.Element> {
   if (!result.ok) throw new Error(result.error.message);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Catégories</h1>
-      </div>
+    <OperationsFrame>
+      <OperationsHeading section="Ressources éditoriales" title="Catégories" description="Organisez les rubriques utilisées pour publier et parcourir les contenus de Naleta." />
       <CategoryManager categories={result.data} />
-    </div>
+    </OperationsFrame>
   );
 }

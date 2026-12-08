@@ -1,3 +1,5 @@
+import { EditorialSwitch, WorkspaceHeading } from "../_editorial/editorial-workspace";
+import styles from "../_editorial/editorial-workspace.module.css";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -65,24 +67,20 @@ export default async function AdminArticlesPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Articles</h1>
+      <WorkspaceHeading title="Articles" kicker="Catalogue de la rédaction" description="Préparez les récits à publier, de la première version à la relecture.">
+        <Button variant="accent" asChild><Link href="/admin/articles/nouveau">Créer un article</Link></Button>
+      </WorkspaceHeading>
+      <EditorialSwitch current="articles" />
           <p className="mt-1 text-sm text-muted-foreground" role="status">
             {total} article{total > 1 ? "s" : ""} — page {page} sur {totalPages}
           </p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/articles/nouveau">Créer un article</Link>
-        </Button>
-      </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
-        <Link href={href({ statut: "", page: 1 })}>
+      <div className={`${styles.filterBar} flex flex-wrap gap-2`} role="group" aria-label="Filtrer par statut">
+        <Link href={href({ statut: "", page: 1 })} aria-current={!status ? "true" : undefined}>
           <Badge variant={!status ? "default" : "outline"}>Tous</Badge>
         </Link>
         {Object.entries(STATUS_LABEL).map(([value, label]) => (
-          <Link key={value} href={href({ statut: value, page: 1 })}>
+          <Link key={value} href={href({ statut: value, page: 1 })} aria-current={status === value ? "true" : undefined}>
             <Badge variant={status === value ? "default" : "outline"}>{label}</Badge>
           </Link>
         ))}
@@ -91,7 +89,7 @@ export default async function AdminArticlesPage({
 
       {items.length > 0 ? (
         <>
-          <div className="hidden rounded-xl border bg-card md:block">
+          <div className={`${styles.listSurface} hidden rounded-xl border bg-card md:block`}>
             <Table>
               <TableHeader>
                 <TableRow>

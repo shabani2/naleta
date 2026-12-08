@@ -6,7 +6,7 @@ import { InstitutionalIntro } from "@/components/layout/institutional-intro";
 import { Button } from "@/components/ui/button";
 import { getEditorialTeamPresentation, getPublicEditorialTeam } from "@/lib/editorial-team";
 import { getEnv } from "@/lib/env";
-import styles from "@/components/layout/institutional-intro.module.css";
+import styles from "@/components/layout/participation-editorial.module.css";
 
 export function generateMetadata(): Metadata {
   return {
@@ -19,14 +19,14 @@ export function generateMetadata(): Metadata {
 export default function EquipePage() {
   const { members, isPreview } = getEditorialTeamPresentation(getEnv().APP_ENV);
   return (
-    <div className="mx-auto w-full max-w-[1280px] space-y-10 px-4 py-8 md:px-6 md:py-12">
+    <div className={styles.page}><div className={`${styles.shell} space-y-12 md:space-y-16`}>
       <InstitutionalIntro current="/equipe" title="Notre équipe" intro="À Goma et au-delà, Naleta met en relation les voix du terrain, les métiers de la rédaction et un public congolais et international." illustration={{ src: "/institutionnel/redaction.webp", alt: "Illustration d’une réunion éditoriale dans une rédaction à Goma" }} />
       <section aria-labelledby="redaction">
-        <h2 id="redaction" className="font-display text-2xl font-bold sm:text-3xl">Les personnes derrière Naleta</h2>
-        {isPreview && <p className="mt-3 max-w-2xl text-sm text-muted-foreground"><strong>Aperçu de l’équipe :</strong> ces profils et portraits illustrent la présentation. Ils ne représentent pas les membres réels de Naleta.</p>}
+        <h2 id="redaction" className={`${styles.rule} text-3xl font-bold sm:text-4xl`}>Les personnes derrière Naleta</h2>
+        {isPreview && <p className={`${styles.note} mt-4 max-w-2xl bg-white/65 px-4 py-3 text-sm text-muted-foreground`}><strong>Aperçu de l’équipe :</strong> ces profils et portraits illustrent la présentation. Ils ne représentent pas les membres réels de Naleta.</p>}
         {members.length > 0
           ? <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{members.map((member) => (
-              <li key={member.id} className={`overflow-hidden rounded-xl border bg-card ${styles.card}`}>
+              <li key={member.id} className={`overflow-hidden rounded-xl ${styles.panel} ${styles.card}`}>
                 {member.photo ? <div className="relative aspect-[4/3] bg-muted">
                   <Image src={member.photo} alt="" fill sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
                 </div> : null}
@@ -44,6 +44,6 @@ export default function EquipePage() {
             </div>}
       </section>
       <Button asChild><Link href="/contact">Contactez-nous</Link></Button>
-    </div>
+    </div></div>
   );
 }

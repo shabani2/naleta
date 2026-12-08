@@ -1,3 +1,4 @@
+import styles from "@/components/editorial/reading.module.css";
 import { readingLanguage } from "@/features/i18n/preference";
 import { publicCopy } from "@/features/i18n/language";
 import { translatePublishedContent } from "@/features/i18n/translator";
@@ -66,8 +67,8 @@ export default async function VideoPage({
   if (!source) notFound();
   const language = await readingLanguage();
   const copy = publicCopy[language];
-  const local = await translatePublishedContent(source, language, { title: source.title, excerpt: source.excerpt, transcript: source.transcript }, source.descriptionJson);
-  const video = { ...source, ...local.fields, descriptionJson: local.document ?? source.descriptionJson };
+  const local = await translatePublishedContent(source, language, { title: source.title, excerpt: source.excerpt, transcript: source.transcript });
+  const video = { ...source, ...local.fields };
   const site = await getSiteIdentity();
   const date = video.publishedAt ?? video.createdAt;
   const normalized = normalizeVideoUrl(video.sourceUrl);
@@ -75,7 +76,7 @@ export default async function VideoPage({
   const providerLabel = video.provider === "YOUTUBE" ? "YouTube" : "Vimeo";
 
   return (
-    <article className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-6">
+    <article className={styles.page}>
       <Breadcrumb lang={language}>
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -91,23 +92,24 @@ export default async function VideoPage({
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      {local.state !== "original" && <p lang={language} className="mx-auto mt-4 max-w-[44rem] rounded-md border px-3 py-2 text-sm text-muted-foreground">
+      {local.state !== "original" && <p lang={language} className={styles.translation}>
         {local.state === "translated" ? copy.auto : copy.fallback}
       </p>}
 
-      <div className="mx-auto mt-8 max-w-4xl">
+      <header className={`${styles.hero} ${styles.reverse}`} data-media="true">
+      <div className={styles.copy}>
         <div className="flex flex-wrap items-center gap-2">
-          {video.category && <Badge>{video.category.name}</Badge>}
+          {video.category && <Badge className={styles.kicker}>{video.category.name}</Badge>}
           <Badge variant="secondary">{providerLabel}</Badge>
           {duration && <Badge variant="outline">{duration}</Badge>}
         </div>
-        <h1 lang={local.language} className="font-display mt-4 text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+        <h1 lang={local.language} className={styles.title}>
           {video.title}
         </h1>
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground md:text-xl">
+        <p className={styles.intro}>
           <span lang={local.language}>{video.excerpt}</span>
         </p>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y py-3">
+        <div className={styles.meta}>
           <p className="text-sm text-muted-foreground">
             {video.author.displayName} ·{" "}
             <time dateTime={date.toISOString()}>
@@ -118,7 +120,7 @@ export default async function VideoPage({
         </div>
       </div>
 
-      <div className="mx-auto mt-8 max-w-4xl">
+      <div className={styles.artwork}>
         {normalized ? (
           <VideoEmbed
             embedUrl={normalized.embedUrl}
@@ -136,33 +138,32 @@ export default async function VideoPage({
           <div className="mt-2"><PhotoCommentsLink mediaId={video.thumbnailMediaId} /></div>
         )}
         {video.thumbnailMedia?.credit && (
-          <p className="mt-2 text-right text-sm text-muted-foreground">
+          <p className={styles.credit}>
             Miniature : {video.thumbnailMedia.credit}
           </p>
         )}
       </div>
+      </header>
 
-      <div className="mx-auto mt-8 max-w-[44rem]">
-        <div lang={local.language}><ArticleBody doc={video.descriptionJson as unknown as TipTapDoc} /></div>
+      <div className={styles.body}>
+        <ArticleBody doc={video.descriptionJson as unknown as TipTapDoc} />
 
         {video.transcript && (
           <section aria-label={copy.transcript} className="mt-10">
             <h2 className="font-display text-2xl font-bold tracking-tight">{copy.transcript}</h2>
-            <div className="mt-4 whitespace-pre-line rounded-xl border bg-card p-6 text-sm leading-relaxed">
+            <div className={styles.transcript}>
               <span lang={local.language}>{video.transcript}</span>
             </div>
           </section>
         )}
 
-        <div className="mt-10 flex items-center justify-between border-t pt-6">
+        <div className={styles.bodyNav}>
           <ShareButton title={video.title} />
           <Link href="/videos" className="text-sm font-medium text-primary hover:underline">
             Toutes les vidéos
           </Link>
         </div>
       </div>
-
-
 
 
       <CommentSection target={{ kind: "video", id: video.id }} />

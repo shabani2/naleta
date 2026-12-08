@@ -1,3 +1,4 @@
+import styles from "@/components/editorial/reading.module.css";
 import { readingLanguage } from "@/features/i18n/preference";
 import { publicCopy } from "@/features/i18n/language";
 import { translatePublishedContent } from "@/features/i18n/translator";
@@ -70,7 +71,7 @@ export default async function ArticlePage({
   const date = article.publishedAt ?? article.createdAt;
 
   return (
-    <article className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-6">
+    <article className={styles.page}>
       <Breadcrumb lang={language}>
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -82,34 +83,35 @@ export default async function ArticlePage({
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>{article.title}</BreadcrumbPage>
+            <BreadcrumbPage><span lang={local.language}>{article.title}</span></BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      {local.state !== "original" && <p lang={language} className="mx-auto mt-4 max-w-[44rem] rounded-md border px-3 py-2 text-sm text-muted-foreground">
+      {local.state !== "original" && <p lang={language} className={styles.translation}>
         {local.state === "translated" ? copy.auto : copy.fallback}
       </p>}
 
-      <div className="mx-auto mt-8 max-w-[44rem]">
-        <Badge>{article.category.name}</Badge>
-        <h1 lang={local.language} className="font-display mt-4 text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+      <header className={styles.hero} data-media={Boolean(article.coverMediaId)}>
+        <div className={styles.copy}>
+        <Badge className={styles.kicker}>{article.category.name}</Badge>
+        <h1 lang={local.language} className={styles.title}>
           {article.title}
         </h1>
-        <p lang={local.language} className="mt-4 text-lg leading-relaxed text-muted-foreground md:text-xl">
+        <p lang={local.language} className={styles.intro}>
           {article.excerpt}
         </p>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y py-3">
+        <div className={styles.meta}>
           <p className="text-sm text-muted-foreground">
             {article.author.displayName} ·{" "}
             <time dateTime={date.toISOString()}>{formatDate(date)}</time>
           </p>
           <ShareButton title={article.title} />
         </div>
-      </div>
+        </div>
 
       {article.coverMediaId && (
-        <figure className="mx-auto mt-8 max-w-4xl">
-          <span className="block aspect-video w-full overflow-hidden rounded-lg bg-muted">
+        <figure className={styles.artwork}>
+          <span className={styles.storyMedia}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`/api/media/${article.coverMediaId}`}
@@ -118,24 +120,23 @@ export default async function ArticlePage({
               fetchPriority="high"
             />
           </span>
-          <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <figcaption className={styles.caption}>
             <PhotoCommentsLink mediaId={article.coverMediaId} />
             {article.coverMedia?.credit && <span>{article.coverMedia.credit}</span>}
           </figcaption>
         </figure>
       )}
+      </header>
 
-      <div className="mx-auto mt-8 max-w-[44rem]">
+      <div className={styles.body}>
         <div lang={local.language}><ArticleBody doc={article.bodyJson as unknown as TipTapDoc} allowPhotoComments /></div>
-        <div className="mt-10 flex items-center justify-between border-t pt-6">
+        <div className={styles.bodyNav}>
           <ShareButton title={article.title} />
           <Link href="/histoires" className="text-sm font-medium text-primary hover:underline">
-            Toutes les histoires
+            {copy.allStories}
           </Link>
         </div>
       </div>
-
-
 
       <CommentSection target={{ kind: "article", id: article.id }} />
       <RelatedContent type="article" id={article.id} />

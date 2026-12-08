@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionUser } from "@/lib/session";
 import { LoginForm } from "./login-form";
-import { BrandLogo } from "@/components/layout/brand-logo";
+import { AuthFrame } from "@/components/trust/auth-frame";
 
 export const metadata: Metadata = {
   title: "Connexion",
@@ -24,28 +22,13 @@ export default async function ConnexionPage({
   const next = params.next && params.next.startsWith("/") ? params.next : "/admin";
 
   return (
-    <main id="contenu" className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col justify-center px-4 py-12">
-      <Card>
-        <CardHeader>
-          <Link href="/" className="mb-4 w-fit" aria-label="Naleta Story — accueil">
-            <BrandLogo decorative />
-          </Link>
-          <CardTitle className="font-display text-2xl">Espace de rédaction</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {params.erreur && (
-            <p className="mb-4 rounded-md border p-3 text-sm" role="alert">
-              Accès refusé : connectez-vous avec un compte autorisé.
-            </p>
-          )}
-          <LoginForm next={next} />
-          <p className="mt-6 text-center text-sm">
-            <Link href="/" className="text-primary hover:underline">
-              Retour au site public
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </main>
+    <AuthFrame category="Espace équipe" title="Connexion" intro="Accédez à l’espace de rédaction de Naleta Story avec votre compte interne.">
+      {params.erreur && (
+        <p className="mb-4 rounded-md border p-3 text-sm" role="alert">
+          Accès refusé : connectez-vous avec un compte autorisé.
+        </p>
+      )}
+      <LoginForm next={next} />
+    </AuthFrame>
   );
 }

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { BrandLogo } from "./brand-logo";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
+import styles from "./admin-workspace.module.css";
 import { LayoutDashboard, FileText, Clapperboard, Images, Inbox, FolderOpen, LogOut, Menu, Newspaper, Users, Settings, ShieldCheck, KeyRound, MessageSquare } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -15,7 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { logoutAction } from "@/app/(auth)/connexion/actions";
 
 const NAV = [
@@ -40,7 +42,14 @@ export function AdminShell({
   children: React.ReactNode;
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
-  const links = NAV.filter((item) => !item.adminOnly || user.role === "ADMIN");
+  const path = usePathname();
+  const visible = (href: string) => href === "/admin" ? path === href : path === href || path.startsWith(href + "/");
+  const groups = [
+    { title: "Vue d’ensemble", items: NAV.slice(0, 1) },
+    { title: "Rédaction", items: NAV.slice(1, 4) },
+    { title: "Participation", items: NAV.slice(4, 7) },
+    { title: "Gestion", items: NAV.slice(7) },
+  ];
   const initials = user.displayName
     .split(" ")
     .map((part) => part[0])
@@ -49,32 +58,42 @@ export function AdminShell({
     .toUpperCase();
 
   const nav = (
-    <nav aria-label="Administration" className="flex flex-col gap-1">
-      {links.map((item) => (
-        <Button key={item.href} variant="ghost" asChild className="justify-start" onClick={() => setOpen(false)}>
-          <Link href={item.href}>
-            <item.icon className="h-4 w-4" aria-hidden />
-            {item.label}
-          </Link>
-        </Button>
-      ))}
-      <Button variant="ghost" asChild className="justify-start" onClick={() => setOpen(false)}>
-        <Link href="/" target="_blank" rel="noopener">
-          <Newspaper className="h-4 w-4" aria-hidden />
-          Voir le site
+    <nav aria-label="Administration">
+      {groups.map(({ title, items }) => {
+        const links = items.filter((item) => !item.adminOnly || user.role === "ADMIN");
+        if (!links.length) return null;
+        return <div key={title}>
+          <span className={styles.navGroupLabel}>{title}</span>
+          <ul className="space-y-0.5">
+            {links.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className={styles.navLink} onClick={() => setOpen(false)}
+                  aria-current={visible(item.href) ? (path === item.href ? "page" : "location") : undefined}>
+                  <item.icon className="size-4 shrink-0" aria-hidden="true" />
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>;
+      })}
+      <div className="mt-4 border-t border-white/20 pt-3">
+        <Link href="/" target="_blank" rel="noopener" className={styles.navLink} onClick={() => setOpen(false)}>
+          <Newspaper className="size-4 shrink-0" aria-hidden="true" />
+          Voir le site <span className="sr-only">(nouvel onglet)</span>
         </Link>
-      </Button>
+      </div>
     </nav>
   );
 
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row">
-      <aside className="hidden w-64 shrink-0 flex-col gap-6 border-r bg-card p-6 lg:flex" aria-label="Panneau latéral">
-        <Link href="/admin" aria-label="Naleta Story — administration"><BrandLogo className="w-48" decorative /><span className="mt-2 block text-sm font-medium">Administration</span></Link>
+    <div className={`${styles.shell} flex min-h-screen flex-col lg:flex-row`}>
+      <aside className={`${styles.sidebar} hidden w-64 shrink-0 flex-col gap-4 border-r border-white/15 px-4 py-5 lg:flex`} aria-label="Panneau latéral">
+        <Link href="/admin" aria-label="Naleta Story — administration"><BrandLogo className="w-48" decorative /><span className={`${styles.sidebarLabel} mt-1 block text-sm font-medium`}>Administration</span></Link>
         {nav}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between gap-3 border-b bg-card px-4 md:px-6">
+        <header className={`${styles.topbar} flex h-16 items-center justify-between gap-3 border-b px-4 md:px-6`}>
           <div className="flex items-center gap-3">
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
@@ -82,9 +101,10 @@ export function AdminShell({
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" aria-label="Navigation d'administration">
+              <SheetContent side="left" aria-label="Navigation d'administration" className={styles.drawer}>
                 <SheetHeader>
                   <SheetTitle>Administration</SheetTitle>
+                  <SheetDescription className="sr-only">Navigation des espaces de travail de Naleta.</SheetDescription>
                 </SheetHeader>
                 {nav}
               </SheetContent>
@@ -120,7 +140,7 @@ export function AdminShell({
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        <main id="contenu" className="flex-1 p-4 md:p-6">{children}</main>
+        <main id="contenu" className="mx-auto w-full max-w-[1480px] min-w-0 flex-1 p-4 md:p-6 xl:p-8">{children}</main>
       </div>
     </div>
   );

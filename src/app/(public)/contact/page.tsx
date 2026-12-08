@@ -4,7 +4,7 @@ import { ArrowUpRight, BookOpen, Handshake, Mail, MessageSquareWarning } from "l
 import { InstitutionalIntro } from "@/components/layout/institutional-intro";
 import { Button } from "@/components/ui/button";
 import { getSiteIdentity } from "@/lib/site";
-import styles from "@/components/layout/institutional-intro.module.css";
+import styles from "@/components/layout/participation-editorial.module.css";
 
 export const metadata: Metadata = { title: "Contactez-nous", description: "Joindre la rédaction de Naleta Story, proposer un récit ou signaler une correction." };
 
@@ -18,24 +18,24 @@ export default async function ContactPage() {
   const site = await getSiteIdentity();
   const email = site.contactEmail;
   return (
-    <div className="mx-auto w-full max-w-[1280px] space-y-10 px-4 py-8 md:px-6 md:py-12">
-      <InstitutionalIntro current="/contact" title="Contactez-nous" intro="Une question, une correction ou une idée d’histoire ? Choisissez ci-dessous la voie qui correspond à votre demande." />
+    <div className={styles.page}><div className={`${styles.shell} space-y-12 md:space-y-16`}>
+      <InstitutionalIntro current="/contact" title="Contactez-nous" intro="Une question, une correction ou une idée d’histoire ? Choisissez ci-dessous la voie qui correspond à votre demande." illustration={{ src: "/accueil/goma.webp", alt: "Illustration générée par IA, inspirée de Goma et du lac Kivu" }} />
       <section aria-labelledby="motif">
-        <h2 id="motif" className="font-display text-2xl font-bold sm:text-3xl">Pourquoi nous écrivez-vous ?</h2>
+        <h2 id="motif" className={`${styles.rule} text-3xl font-bold sm:text-4xl`}>Pourquoi nous écrivez-vous ?</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
           {topics.map((topic) => (
-            <article key={topic.id} id={topic.id} className={`scroll-mt-24 flex flex-col gap-3 rounded-xl border bg-card p-6 ${styles.card}`}>
+            <article key={topic.id} id={topic.id} className={`scroll-mt-24 flex flex-col gap-3 rounded-xl p-6 ${styles.panel} ${styles.card}`}>
               <topic.icon className="h-6 w-6 text-primary" aria-hidden="true" />
               <h3 className="font-display text-xl font-semibold">{topic.title}</h3>
               <p className="flex-1 text-sm leading-relaxed text-muted-foreground">{topic.description}</p>
               {"href" in topic ? <Button asChild variant="outline"><Link href={topic.href}>{topic.cta}</Link></Button>
-                : email ? <Button asChild variant="outline"><a href={"mailto:" + email + "?subject=" + encodeURIComponent(topic.subject)}>{topic.cta}</a></Button> : null}
+                : email ? <Button asChild variant="outline"><a href={"mailto:" + email + "?subject=" + encodeURIComponent(topic.subject)}>{topic.cta}</a></Button> : <p className="text-sm font-medium text-muted-foreground">Le canal direct sera affiché dès qu’il sera disponible.</p>}
             </article>
           ))}
         </div>
       </section>
-      <section aria-labelledby="contact-direct" className="scroll-mt-24 rounded-xl border bg-card p-6">
-        <h2 id="contact-direct" className="flex items-center gap-3 font-display text-2xl font-bold">
+      <section aria-labelledby="contact-direct" className={`${styles.panel} rounded-xl p-6 md:p-8`}>
+        <h2 id="contact-direct" className="scroll-mt-24 flex items-center gap-3 font-display text-2xl font-bold">
           <Mail className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> Contact direct
         </h2>
         {email
@@ -48,6 +48,6 @@ export default async function ContactPage() {
           </li>)}
         </ul>}
       </section>
-    </div>
+    </div></div>
   );
 }

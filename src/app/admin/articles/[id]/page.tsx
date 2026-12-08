@@ -1,3 +1,5 @@
+import styles from "../../_editorial/editorial-workspace.module.css";
+import { EditorBack, WorkspaceHeading } from "../../_editorial/editorial-workspace";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -51,13 +53,11 @@ export default async function EditArticlePage({
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        {article.conversion && <Link className="text-sm text-primary underline" href={`/admin/contributions/${article.conversion.contributionId}`}>Examiner la proposition d’origine</Link>}
-        <h1 className="font-display line-clamp-2 text-2xl font-bold tracking-tight md:text-3xl">
-          {article.title}
-        </h1>
-      </div>
+    <div className={`${styles.editorSurface} space-y-6`}>
+      <EditorBack kind="articles" />
+      <WorkspaceHeading title={article.title} kicker="Édition • Articles">
+      {article.conversion && <Link className="text-sm text-primary underline" href={`/admin/contributions/${article.conversion.contributionId}`}>Examiner la proposition d’origine</Link>}
+      </WorkspaceHeading>
       <ArticleEditor
         article={dto}
         categories={categories}

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import styles from "./institutional-intro.module.css";
+import styles from "./participation-editorial.module.css";
 
 const sections = [
   { href: "/a-propos", label: "À propos" },
@@ -25,11 +25,11 @@ export function InstitutionalIntro({ current, title, intro, illustration, childr
           </Link>
         ))}
       </nav>
-      <div className={`overflow-hidden rounded-2xl bg-night text-night-foreground ${styles.enter} ${illustration ? "grid lg:grid-cols-2" : ""}`}>
+      <div className={`overflow-hidden rounded-2xl ${styles.hero} ${illustration ? "grid lg:grid-cols-2" : ""}`}>
         <div className="px-6 py-9 sm:p-10 lg:p-12">
-          <p className="text-sm font-semibold uppercase tracking-widest text-night-foreground/80">Naleta Story</p>
-          <h1 className="mt-3 max-w-4xl font-display text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{title}</h1>
-          <p className="mt-4 max-w-2xl leading-relaxed text-night-foreground/90 sm:text-lg">{intro}</p>
+          <p className={styles.kicker}>Naleta Story</p>
+          <h1 className="mt-3 max-w-4xl font-display text-3xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">{title}</h1>
+          <p className="mt-4 max-w-2xl leading-relaxed text-[#f6e9d5] sm:text-lg">{intro}</p>
           {children}
         </div>
         {illustration && <div className="relative aspect-[2/1] lg:aspect-auto lg:min-h-[300px]">
