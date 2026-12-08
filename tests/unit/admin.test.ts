@@ -22,6 +22,7 @@ describe("administration M6", () => {
     expect(adminFiltersSchema.safeParse({ page: "1.5" }).success).toBe(false);
     expect(adminFiltersSchema.safeParse({ role: "ROOT" }).success).toBe(false);
     expect(auditFiltersSchema.safeParse({ from: "2026-12-03", to: "2026-12-01" }).success).toBe(false);
+    expect(auditFiltersSchema.parse({ type: "VisitorComment", action: "comment.moderated" })).toMatchObject({ type: "VisitorComment", action: "comment.moderated" });
     expect(auditFiltersSchema.safeParse({ action: "';DROP" }).success).toBe(false);
   });
   it("refuse les liens dangereux et les textes légaux absents", () => {
