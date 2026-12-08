@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 import { Button } from "@/components/ui/button";
+import { HomeEditorialTeam } from "@/components/editorial/home-editorial-team";
+import { readingLanguage } from "@/features/i18n/preference";
 import { BrandBanner } from "@/components/layout/brand-banner";
 import { BRAND_BANNER } from "@/lib/brand";
 import {
@@ -34,13 +36,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage(): Promise<React.JSX.Element> {
   const site = await getSiteIdentity();
-  const [items, featuredArticles, portraitsResult, featuredPortraits, videosResult, featuredVideos] = await Promise.all([
+  const [items, featuredArticles, portraitsResult, featuredPortraits, videosResult, featuredVideos, language] = await Promise.all([
     listHomeArticles(),
     listHomeArticles(true),
     listHomePortraits(),
     listHomePortraits(true),
     listHomeVideos(),
     listHomeVideos(true),
+    readingLanguage(),
   ]);
   const portraits = [...featuredPortraits, ...portraitsResult]
     .filter((portrait, index, all) => all.findIndex((item) => item.id === portrait.id) === index)
@@ -182,6 +185,8 @@ export default async function HomePage(): Promise<React.JSX.Element> {
           </Button>
         </div>
       </section>
+
+      <HomeEditorialTeam language={language} />
 
       <section aria-label="Mission" className="border-t bg-card">
         <div className="mx-auto w-full max-w-[1280px] px-4 py-12 md:px-6">
