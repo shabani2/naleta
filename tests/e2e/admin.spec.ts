@@ -48,6 +48,13 @@ test("paramètres publics, audit filtré et captures accessibles", async ({ page
       const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze(); expect(axe.violations).toEqual([]);
     }
     await page.goto("/admin/audit?action=settings.updated&type=SiteSettings"); await expect(page.getByText("settings.updated · SiteSettings").first()).toBeVisible(); expect(await page.locator("main").innerText()).not.toContain(adminPassword);
+    const typeFilter = page.getByRole("combobox", { name: "Type de contenu", exact: true });
+    await typeFilter.click();
+    await page.getByRole("option", { name: "Commentaires", exact: true }).click();
+    await page.getByRole("button", { name: "Filtrer le journal", exact: true }).click();
+    await expect(page).toHaveURL(/type=VisitorComment/);
+    await expect(page.locator("main").getByRole("status")).toBeVisible();
+    await expect(page.locator("main").getByText("settings.updated · SiteSettings")).toHaveCount(0);
     await page.goto("/admin/audit?from=invalid"); await expect(page.locator("main").getByRole("alert")).toContainText("Champs invalides");
   } finally { if (snapshot) { const restore = { ...snapshot, socialLinks: snapshot.socialLinks as Prisma.InputJsonValue }; await db.siteSettings.upsert({ where: { id: "site" }, create: restore, update: restore }); } else await db.siteSettings.deleteMany({ where: { id: "site" } }); }
 });
