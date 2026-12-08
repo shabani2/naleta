@@ -1,211 +1,119 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Archive, ArrowRight, Sprout, UsersRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { HomeEditorialTeam } from "@/components/editorial/home-editorial-team";
+import { landingCopy, landingImages } from "@/components/editorial/landing-copy";
+import { LandingStories, type LandingStory } from "@/components/editorial/landing-stories";
+import styles from "@/components/editorial/landing.module.css";
 import { readingLanguage } from "@/features/i18n/preference";
-import { BrandBanner } from "@/components/layout/brand-banner";
 import { BRAND_BANNER } from "@/lib/brand";
-import {
-  ArticleCard,
-  EmptyState,
-  FeaturedArticle,
-} from "@/components/editorial/article-card";
 import { getSiteIdentity } from "@/lib/site";
-import { listHomeArticles } from "@/features/articles/service";
-import { PortraitCard } from "@/components/editorial/portrait-card";
+import { listHomeArticles, type ArticleCardItem } from "@/features/articles/service";
 import { listHomePortraits } from "@/features/portraits/service";
-import { VideoCard } from "@/components/editorial/video-card";
-import { listHomeVideos } from "@/features/videos/service";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getSiteIdentity();
+  const [site, language] = await Promise.all([getSiteIdentity(), readingLanguage()]);
+  const title = language === "fr" ? site.tagline : landingCopy[language].headline;
+  const description = landingCopy[language].intro;
   return {
-    title: `${site.name} — ${site.tagline}`,
-    description: site.mission,
-    openGraph: {
-      title: site.name,
-      description: site.mission,
-      type: "website",
-      images: [BRAND_BANNER],
-    },
+    title: `${site.name} — ${title}`,
+    description,
+    openGraph: { title: site.name, description, type: "website", images: [BRAND_BANNER] },
   };
 }
 
+const valueIcons = [UsersRound, Sprout, Archive] as const;
+
+function media(id: string | null): string | null {
+  return id ? `/api/media/${id}` : null;
+}
+function story(item: ArticleCardItem, theme: string): LandingStory {
+  return { href: `/histoires/${item.slug}`, image: media(item.coverMediaId), title: item.title, theme };
+}
+
 export default async function HomePage(): Promise<React.JSX.Element> {
-  const site = await getSiteIdentity();
-  const [items, featuredArticles, portraitsResult, featuredPortraits, videosResult, featuredVideos, language] = await Promise.all([
-    listHomeArticles(),
-    listHomeArticles(true),
-    listHomePortraits(),
-    listHomePortraits(true),
-    listHomeVideos(),
-    listHomeVideos(true),
-    readingLanguage(),
+  const [site, language, articles, featuredArticles, portraits, featuredPortraits] = await Promise.all([
+    getSiteIdentity(), readingLanguage(), listHomeArticles(), listHomeArticles(true), listHomePortraits(), listHomePortraits(true),
   ]);
-  const portraits = [...featuredPortraits, ...portraitsResult]
-    .filter((portrait, index, all) => all.findIndex((item) => item.id === portrait.id) === index)
-    .slice(0, 3);
-  const videos = [...featuredVideos, ...videosResult]
-    .filter((video, index, all) => all.findIndex((item) => item.id === video.id) === index)
-    .slice(0, 3);
-  const hero = featuredArticles[0] ?? items[0];
-  const rest = items.filter((article) => article.id !== hero?.id).slice(0, 6);
-  const secondary = rest.slice(0, 2);
-  const latest = rest.slice(2);
+  const copy = landingCopy[language];
+  const first = featuredArticles[0] ?? articles[0];
+  const second = articles.find((item) => item.id !== first?.id);
+  const portrait = featuredPortraits[0] ?? portraits[0];
+  const items: LandingStory[] = [];
+  if (first) items.push(story(first, copy.themes[0]));
+  if (portrait) items.push({ href: `/portraits/${portrait.slug}`, image: media(portrait.coverMediaId), title: portrait.fullName, theme: copy.themes[1] });
+  if (second) items.push(story(second, copy.themes[2]));
+  const third = articles.find((item) => item.id !== first?.id && item.id !== second?.id);
+  if (third && items.length < 3) items.push(story(third, copy.themes[1]));
 
   return (
-    <div>
-      <section aria-label="À la une" className="mx-auto w-full max-w-[1280px] px-4 pt-8 md:px-6">
-        {hero ? (
-          <FeaturedArticle article={hero} />
-        ) : (
-          <div className="overflow-hidden rounded-xl bg-night text-night-foreground">
-            <BrandBanner eager className="rounded-none" />
-            <div className="p-8 md:p-14">
-              <h1 className="font-display text-3xl font-bold leading-tight tracking-tight md:text-5xl">
-                {site.tagline}
-              </h1>
-              <p className="mt-4 max-w-2xl leading-relaxed text-night-foreground/80">
-                {site.mission}
-              </p>
-              <p className="mt-6 text-sm text-night-foreground/70">
-                Les premières histoires sont en cours de rédaction. Revenez bientôt.
-              </p>
+    <div className={styles.landing} lang={language}>
+      <section className={styles.hero} aria-labelledby="landing-title">
+        <figure className={styles.heroImage}>
+          <Image src={landingImages.hero} alt="" fill sizes="(min-width: 900px) 56vw, 100vw" preload className="object-cover" />
+          <figcaption>{copy.illustration}</figcaption>
+        </figure>
+        <div className={`${styles.container} ${styles.heroInner}`}>
+          <div className={styles.heroText}>
+            <p className={styles.eyebrow}>{copy.eyebrow}</p>
+            <h1 id="landing-title">{language === "fr" ? site.tagline : copy.headline}</h1>
+            <p className={styles.heroIntro}>{copy.intro}</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Button variant="accent" asChild><Link href="#mission-naleta">{copy.discover}</Link></Button>
+              <Button asChild variant="outline" className="border-white/55 bg-transparent text-white hover:bg-white hover:text-night">
+                <Link href={first ? `/histoires/${first.slug}` : "/histoires"}>{copy.read}</Link>
+              </Button>
             </div>
           </div>
-        )}
-      </section>
-
-      {secondary.length > 0 && (
-        <section aria-label="Histoires secondaires" className="mx-auto w-full max-w-[1280px] px-4 pt-8 md:px-6">
-          <div className="grid gap-6 md:grid-cols-2">
-            {secondary.map((article) => (
-              <ArticleCard key={article.id} article={article} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section aria-label="Dernières histoires" className="mx-auto w-full max-w-[1280px] px-4 py-12 md:px-6">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-              Dernières histoires
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Récits vérifiés, racontés par celles et ceux qui les vivent.
-            </p>
-          </div>
-          {latest.length > 0 && (
-            <Button variant="outline" asChild>
-              <Link href="/histoires">Toutes les histoires</Link>
-            </Button>
-          )}
-        </div>
-        {latest.length > 0 ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {latest.map((article) => (
-              <ArticleCard key={article.id} article={article} />
-            ))}
-          </div>
-        ) : items.length === 0 ? (
-          <EmptyState
-            title="Aucune histoire pour le moment"
-            hint="L'équipe de rédaction prépare les premiers récits. Revenez bientôt découvrir le Congo autrement."
-          />
-        ) : (
-          <div className="flex justify-center">
-            <Button asChild>
-              <Link href="/histoires">Toutes les histoires</Link>
-            </Button>
-          </div>
-        )}
-      </section>
-
-      {portraits.length > 0 && (
-        <section aria-label="Portraits" className="mx-auto w-full max-w-[1280px] px-4 py-12 md:px-6">
-          <div className="mb-6 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-                Portraits
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Celles et ceux qui font bouger la RDC.
-              </p>
-            </div>
-            <Button variant="outline" asChild>
-              <Link href="/portraits">Tous les portraits</Link>
-            </Button>
-          </div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {portraits.map((portrait) => (
-              <PortraitCard key={portrait.id} portrait={portrait} heading="h3" />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {videos.length > 0 && (
-        <section aria-label="Vidéos" className="mx-auto w-full max-w-[1280px] px-4 py-12 md:px-6">
-          <div className="mb-6 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-                Vidéos
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Interviews et reportages : la RDC en images.
-              </p>
-            </div>
-            <Button variant="outline" asChild>
-              <Link href="/videos">Toutes les vidéos</Link>
-            </Button>
-          </div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {videos.map((video) => (
-              <VideoCard key={video.id} video={video} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section aria-label="Apporter votre histoire" className="mx-auto w-full max-w-[1280px] px-4 py-12 md:px-6">
-        <div className="rounded-xl bg-night p-8 text-night-foreground md:p-14">
-          <h2 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-            Apportez votre histoire
-          </h2>
-          <p className="mt-3 max-w-2xl leading-relaxed text-night-foreground/80">
-            Vous faites bouger la RDC, ou vous connaissez quelqu’un dont le parcours
-            mérite d’être raconté ? Proposez une histoire à l’équipe de rédaction.
-          </p>
-          <Button variant="accent" asChild className="mt-6">
-            <Link href="/apporter-mon-histoire">Apporter mon histoire</Link>
-          </Button>
         </div>
       </section>
 
-      <HomeEditorialTeam language={language} />
+      <section id="mission-naleta" aria-labelledby="mission-title" className={styles.mission}>
+        <div className={`${styles.container} ${styles.section}`}>
+          <h2 id="mission-title" className={`${styles.sectionTitle} ${styles.reveal}`}>{copy.why}</h2>
+          <ul className={styles.values}>
+            {copy.values.map(([title, body], index) => {
+              const Icon = valueIcons[index];
+              return <li className={styles.reveal} key={title}>
+                <Icon aria-hidden="true" />
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </li>;
+            })}
+          </ul>
+        </div>
+      </section>
 
-      <section aria-label="Mission" className="border-t bg-card">
-        <div className="mx-auto w-full max-w-[1280px] px-4 py-12 md:px-6">
-          {hero && <BrandBanner className="mb-8" />}
-          <h2 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-            Notre mission
-          </h2>
-          <p className="mt-3 max-w-3xl leading-relaxed text-muted-foreground">{site.mission}</p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {site.values.slice(0, 3).map((value) => (
-              <div key={value.title} className="rounded-xl border bg-background p-5">
-                <p className="font-display text-lg font-semibold">{value.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{value.text}</p>
-              </div>
-            ))}
+      <section className={styles.chapters} aria-labelledby="chapters-title">
+        <div className={`${styles.container} ${styles.section}`}>
+          <h2 id="chapters-title" className={styles.sectionTitle}>{copy.selection}</h2>
+          <p className={styles.sectionIntro}>{copy.selectionIntro}</p>
+          {items.length > 0 && <LandingStories items={items} labels={copy} />}
+          <div className="mt-6 flex justify-center">
+            <Link href="/histoires" className="inline-flex items-center gap-2 rounded-sm px-2 py-2 font-semibold text-[#ffba55] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">
+              {copy.all}<ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
-          <Button variant="outline" asChild className="mt-8">
-            <Link href="/a-propos">Découvrir Naleta Story</Link>
-          </Button>
+        </div>
+      </section>
+
+      <div className={styles.team}><HomeEditorialTeam language={language} /></div>
+
+      <section className={styles.invitation} aria-labelledby="invitation-title">
+        <div className={`${styles.container} ${styles.invitationInner}`}>
+          <div className={styles.invitationImage}><Image src={landingImages.invitation} alt="" fill sizes="(min-width: 768px) 47vw, 100vw" className="object-cover" /></div>
+          <div className={`${styles.invitationCopy} ${styles.reveal}`}>
+            <h2 id="invitation-title">{copy.invitation}</h2>
+            <p>{copy.invitationBody}</p>
+            <Button asChild className="mt-6 bg-night text-night-foreground hover:bg-night/90">
+              <Link href="/apporter-mon-histoire">{copy.contribute}<ArrowRight className="size-4" aria-hidden="true" /></Link>
+            </Button>
+          </div>
         </div>
       </section>
     </div>

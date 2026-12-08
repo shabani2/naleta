@@ -9,9 +9,9 @@ import styles from "@/components/layout/institutional-intro.module.css";
 export const metadata: Metadata = { title: "Contactez-nous", description: "Joindre la rédaction de Naleta Story, proposer un récit ou signaler une correction." };
 
 const topics = [
-  { title: "Proposer une histoire", description: "Racontez une initiative ou recommandez un parcours. Le formulaire vous donne une référence pour vos échanges avec l’équipe.", icon: BookOpen, href: "/apporter-mon-histoire", cta: "Ouvrir le formulaire" },
-  { title: "Signaler une correction", description: "Indiquez le lien du contenu, le passage concerné et, si possible, une source qui permet de vérifier la correction.", icon: MessageSquareWarning, subject: "Demande de correction — Naleta Story", cta: "Écrire à la rédaction" },
-  { title: "Presse et partenariats", description: "Présentez votre organisation, l’objet de la demande et l’échéance si elle est déjà connue.", icon: Handshake, subject: "Presse et partenariats — Naleta Story", cta: "Contacter l’équipe" },
+  { id: "proposer-un-recit", title: "Proposer une histoire", description: "Racontez une initiative ou recommandez un parcours. Le formulaire vous donne une référence pour vos échanges avec l’équipe.", icon: BookOpen, href: "/apporter-mon-histoire", cta: "Ouvrir le formulaire" },
+  { id: "signaler-une-erreur", title: "Signaler une correction", description: "Indiquez le lien du contenu, le passage concerné et, si possible, une source qui permet de vérifier la correction.", icon: MessageSquareWarning, subject: "Demande de correction — Naleta Story", cta: "Écrire à la rédaction" },
+  { id: "collaborer-avec-naleta", title: "Presse et partenariats", description: "Présentez votre organisation, l’objet de la demande et l’échéance si elle est déjà connue.", icon: Handshake, subject: "Presse et partenariats — Naleta Story", cta: "Contacter l’équipe" },
 ] as const;
 
 export default async function ContactPage() {
@@ -24,7 +24,7 @@ export default async function ContactPage() {
         <h2 id="motif" className="font-display text-2xl font-bold sm:text-3xl">Pourquoi nous écrivez-vous ?</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
           {topics.map((topic) => (
-            <article key={topic.title} className={`flex flex-col gap-3 rounded-xl border bg-card p-6 ${styles.card}`}>
+            <article key={topic.id} id={topic.id} className={`scroll-mt-24 flex flex-col gap-3 rounded-xl border bg-card p-6 ${styles.card}`}>
               <topic.icon className="h-6 w-6 text-primary" aria-hidden="true" />
               <h3 className="font-display text-xl font-semibold">{topic.title}</h3>
               <p className="flex-1 text-sm leading-relaxed text-muted-foreground">{topic.description}</p>
@@ -34,7 +34,7 @@ export default async function ContactPage() {
           ))}
         </div>
       </section>
-      <section aria-labelledby="contact-direct" className="rounded-xl border bg-card p-6">
+      <section aria-labelledby="contact-direct" className="scroll-mt-24 rounded-xl border bg-card p-6">
         <h2 id="contact-direct" className="flex items-center gap-3 font-display text-2xl font-bold">
           <Mail className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> Contact direct
         </h2>

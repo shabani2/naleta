@@ -32,7 +32,7 @@ export function HomeEditorialTeam({ language }: { language: Language }) {
           {members.slice(0, 3).map((member) => (
             <li key={member.id} className={`overflow-hidden rounded-xl border bg-card ${styles.card}`}>
               {member.photo && (
-                <div className="relative aspect-[4/3] bg-muted">
+                <div className="relative aspect-[16/10] bg-muted">
                   <Image src={member.photo} alt="" fill sizes="(min-width: 1280px) 400px, (min-width: 640px) 33vw, 100vw" className="object-cover" />
                 </div>
               )}
@@ -40,6 +40,7 @@ export function HomeEditorialTeam({ language }: { language: Language }) {
                 <h3 className="font-display text-xl font-bold">{member.name}</h3>
                 <p className="mt-1 text-sm font-semibold text-primary">{member.role}</p>
                 {member.location && <p className="mt-2 text-sm text-muted-foreground">{member.location}</p>}
+                {member.bio && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{member.bio}</p>}
               </div>
             </li>
           ))}

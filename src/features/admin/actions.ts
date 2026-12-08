@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { signOut } from "@/auth";
 import { getSessionUser } from "@/lib/session";
+import { isSocialNetworkUrl, SOCIAL_NETWORKS, type SiteSocialLink } from "@/lib/social-networks";
 import { changeOwnPassword, createInternalUser, resetInternalPassword, revokeInternalSessions, saveSettings, updateInternalUser } from "./service";
 
 export type AdminState = { error?: string; success?: string };
@@ -31,7 +32,18 @@ export async function adminMutation(mode: string, id: string, _state: AdminState
       if (!result.ok) return { error: result.error.message };
       logout = true;
     } else if (mode === "settings") {
-      const links = value(form, "socialLinks").split("\n").filter((line) => line.trim()).map((line) => { const [label, ...url] = line.split("|"); return { label: label.trim(), url: url.join("|").trim() }; });
+      const links: SiteSocialLink[] = [];
+      for (const { key, label } of SOCIAL_NETWORKS) {
+        const url = value(form, `social-${key}`).trim();
+        if (!url) continue;
+        if (!isSocialNetworkUrl(url, key)) return { error: `${label} : indiquez une adresse HTTPS de ce réseau.` };
+        links.push({ label, url, platform: key });
+      }
+      const otherLinks = value(form, "socialLinks").split("\n").filter((line) => line.trim()).map((line): SiteSocialLink => {
+        const [label, ...url] = line.split("|");
+        return { label: label.trim(), url: url.join("|").trim(), platform: "other" };
+      });
+      links.push(...otherLinks);
       const result = await saveSettings(user, { name: value(form, "name"), tagline: value(form, "tagline"), description: value(form, "description"), contactEmail: value(form, "contactEmail").trim(), socialLinks: links, legalNotice: value(form, "legalNotice"), privacyPolicy: value(form, "privacyPolicy"), legalApproved: value(form, "legalApproved") === "true", version: Number(value(form, "version")) });
       if (!result.ok) return { error: result.error.message };
       revalidatePath("/", "layout");
