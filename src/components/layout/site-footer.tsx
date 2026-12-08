@@ -27,7 +27,8 @@ export async function SiteFooter(): Promise<React.JSX.Element> {
             <li><Link className="hover:underline" href="/videos">Vidéos</Link></li>
             <li><Link className="hover:underline" href="/apporter-mon-histoire">Apporter mon histoire</Link></li>
             <li><Link className="hover:underline" href="/a-propos">À propos</Link></li>
-            <li><Link className="hover:underline" href="/contact">Contact</Link></li>
+            <li><Link className="hover:underline" href="/equipe">Notre équipe</Link></li>
+            <li><Link className="hover:underline" href="/contact">Contactez-nous</Link></li>
             <li><Link className="hover:underline" href="/mentions-legales">Mentions légales</Link></li>
             <li><Link className="hover:underline" href="/confidentialite">Confidentialité</Link></li>
           </ul>
