@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
-export type AdminField = { name: string; label: string; value?: string; type?: "text" | "email" | "password" | "textarea" | "hidden" | "checkbox"; max?: number; required?: boolean; placeholder?: string; options?: { value: string; label: string }[] };
+export type AdminField = { name: string; label: string; value?: string; type?: "text" | "email" | "url" | "password" | "textarea" | "hidden" | "checkbox"; max?: number; required?: boolean; placeholder?: string; options?: { value: string; label: string }[] };
 export function AdminForm({ mode, id = "", title, fields, submit, confirm }: { mode: string; id?: string; title: string; fields: AdminField[]; submit: string; confirm?: string }) {
   const [state, action, pending] = useActionState<AdminState, FormData>(adminMutation.bind(null, mode, id), {});
   const [confirmed, setConfirmed] = useState(false);

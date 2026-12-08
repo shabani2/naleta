@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSafeSocialUrl, isSocialNetworkUrl, OTHER_SOCIAL_LINKS_LIMIT, SOCIAL_NETWORKS } from "@/lib/social-networks";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 
 export const passwordSchema = z.string()
@@ -21,16 +22,35 @@ export const changePasswordSchema = z.object({
   password: passwordSchema,
   confirmation: z.string(),
 }).strict().refine((v) => v.password === v.confirmation, { message: "Confirmation différente", path: ["confirmation"] });
-const httpsUrl = z.url().max(500).refine((v) => {
-  const url = new URL(v);
-  return url.protocol === "https:" && !url.username && !url.password;
+const socialNetworkKey = z.enum([...SOCIAL_NETWORKS.map(({ key }) => key), "other"]);
+const linkSchema = z.object({
+  label: z.string().trim().min(2).max(40),
+  url: z.string().trim().refine(isSafeSocialUrl, "Adresse HTTPS non valide."),
+  platform: socialNetworkKey.optional(),
+}).strict().refine(
+  (link) => !link.platform || link.platform === "other" || isSocialNetworkUrl(link.url, link.platform),
+  { path: ["url"], message: "Cette adresse ne correspond pas à la plateforme choisie." },
+);
+const socialLinksSchema = z.array(linkSchema).max(SOCIAL_NETWORKS.length + OTHER_SOCIAL_LINKS_LIMIT).superRefine((links, ctx) => {
+  const used = new Set<string>();
+  let other = 0;
+  links.forEach(({ platform }, index) => {
+    if (!platform || platform === "other") {
+      other++;
+    } else if (used.has(platform)) {
+      ctx.addIssue({ code: "custom", path: [index, "platform"], message: "Une seule adresse par réseau." });
+    } else {
+      used.add(platform);
+    }
+  });
+  if (other > OTHER_SOCIAL_LINKS_LIMIT) ctx.addIssue({ code: "custom", message: "Cinq autres liens maximum." });
 });
 export const settingsSchema = z.object({
   name: z.string().trim().min(2).max(80),
   tagline: z.string().trim().min(2).max(150),
   description: z.string().trim().min(10).max(500),
   contactEmail: z.union([z.email().max(254), z.literal("")]),
-  socialLinks: z.array(z.object({ label: z.string().trim().min(2).max(40), url: httpsUrl }).strict()).max(5),
+  socialLinks: socialLinksSchema,
   legalNotice: z.string().trim().max(20000),
   privacyPolicy: z.string().trim().max(20000),
   legalApproved: z.boolean(),

@@ -1,5 +1,6 @@
 import { getEnv } from "@/lib/env";
 import { db } from "@/lib/db";
+import type { SiteSocialLink } from "@/lib/social-networks";
 import { cache } from "react";
 
 export interface SiteIdentity {
@@ -9,7 +10,7 @@ export interface SiteIdentity {
   url: string;
   /** Email public uniquement s'il est configuré ; sinon état neutre. */
   contactEmail: string | null;
-  socialLinks: { label: string; url: string }[];
+  socialLinks: SiteSocialLink[];
   legalNotice: string;
   privacyPolicy: string;
   legalApproved: boolean;
@@ -39,7 +40,7 @@ export const getSiteIdentity = cache(async (): Promise<SiteIdentity> => {
     description: settings?.description ?? MISSION,
     url: env.APP_URL,
     contactEmail: settings ? settings.contactEmail : env.PUBLIC_CONTACT_EMAIL || null,
-    socialLinks: settings?.socialLinks as { label: string; url: string }[] ?? [],
+    socialLinks: settings?.socialLinks as SiteSocialLink[] ?? [],
     legalNotice: settings?.legalNotice ?? "",
     privacyPolicy: settings?.privacyPolicy ?? "",
     legalApproved: settings?.legalApproved ?? false,

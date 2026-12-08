@@ -40,8 +40,22 @@ test("paramètres publics, audit filtré et captures accessibles", async ({ page
   const snapshot = await db.siteSettings.findUnique({ where: { id: "site" } });
   try {
     await login(page, adminEmail, adminPassword); await expect(page).toHaveURL(/\/admin/);
-    await page.goto("/admin/parametres"); await page.getByLabel("Nom du site", { exact: true }).fill("Naleta Démo M6"); await page.getByRole("button", { name: "Enregistrer les paramètres" }).click(); await expect(page.getByRole("status")).toContainText("enregistrée");
+    const profileUrl = "https://www.facebook.com/naleta-recette";
+    await page.goto("/admin/parametres");
+    await page.getByLabel("Nom du site", { exact: true }).fill("Naleta Démo M6");
+    await page.getByLabel("Adresse Facebook", { exact: true }).fill(profileUrl);
+    await page.getByRole("button", { name: "Enregistrer les paramètres" }).click();
+    await expect(page.getByRole("status")).toContainText("enregistrée");
     await page.goto("/contact"); await expect(page.getByRole("link", { name: "Naleta Démo M6 — accueil" })).toBeVisible(); await expect(page).toHaveTitle(/Naleta Démo M6/);
+    const social = page.getByRole("contentinfo").getByRole("list", { name: "Réseaux sociaux" });
+    await expect(social.getByRole("link", { name: "Facebook" })).toHaveAttribute("href", profileUrl);
+    await page.goto("/admin/parametres");
+    await page.getByLabel("Adresse Facebook", { exact: true }).clear();
+    await page.getByRole("button", { name: "Enregistrer les paramètres" }).click();
+    await expect(page.getByRole("status")).toContainText("enregistrée");
+    await page.goto("/contact");
+    await expect(social.getByRole("link", { name: "Facebook" })).toHaveCount(0);
+    await expect(social.getByText("Facebook : lien pas encore disponible", { exact: true })).toBeAttached();
     for (const path of ["/admin", "/admin/utilisateurs", "/admin/audit", "/admin/parametres"]) {
       await page.goto(path); await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       for (const width of [360,768,1440]) { await page.setViewportSize({ width, height: 1000 }); await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({ path: info.outputPath(`${path.split("/").at(-1) || "dashboard"}-${width}.png`), fullPage: true }); }
