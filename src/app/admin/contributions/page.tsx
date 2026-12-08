@@ -1,3 +1,5 @@
+import { OperationsFrame, OperationsHeading } from "@/components/admin/operations-frame";
+import styles from "@/components/admin/operations.module.css";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -81,28 +83,27 @@ export default async function AdminContributionsPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Contributions</h1>
+    <OperationsFrame>
+      <OperationsHeading section="Réception et suivi" title="Contributions" description="Parcourez les récits reçus, repérez les dossiers à examiner et suivez leur traitement.">
         <p className="mt-1 text-sm text-muted-foreground" role="status">
           {pendingCount} proposition{pendingCount > 1 ? "s" : ""} à traiter — {total} au total,
           page {page} sur {totalPages}
         </p>
-      </div>
+      </OperationsHeading>
 
       {invalidFilters && <Alert variant="destructive" role="alert"><AlertDescription>Filtres invalides. Corrigez le statut, les dates ou la pagination.</AlertDescription></Alert>}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
-        <Link href={href({ statut: "", page: 1 })}>
+      <div className={`flex flex-wrap gap-3 ${styles.statusFilters}`} role="group" aria-label="Filtrer par statut">
+        <Link href={href({ statut: "", page: 1 })} aria-current={!status ? "page" : undefined}>
           <Badge variant={!status ? "default" : "outline"}>Toutes</Badge>
         </Link>
         {Object.entries(STATUS_LABEL).map(([value, label]) => (
-          <Link key={value} href={href({ statut: value, page: 1 })}>
+          <Link key={value} href={href({ statut: value, page: 1 })} aria-current={status === value ? "page" : undefined}>
             <Badge variant={status === value ? "default" : "outline"}>{label}</Badge>
           </Link>
         ))}
       </div>
 
-      <form action="/admin/contributions" method="get" className="flex flex-wrap items-end gap-2" aria-label="Filtrer par assignation">
+      <form action="/admin/contributions" method="get" className={`flex flex-wrap items-end gap-3 ${styles.toolbar}`} aria-label="Filtrer par assignation">
         <div className="space-y-1"><label htmlFor="du" className="text-sm font-medium">Reçues depuis (UTC)</label><Input id="du" name="du" type="date" defaultValue={params.du} /></div>
         <div className="space-y-1"><label htmlFor="au" className="text-sm font-medium">Reçues jusqu’au (UTC)</label><Input id="au" name="au" type="date" defaultValue={params.au} /></div>
         {status && <input type="hidden" name="statut" value={status} />}
@@ -129,7 +130,7 @@ export default async function AdminContributionsPage({
 
       {items.length > 0 ? (
         <>
-          <div className="hidden rounded-xl border bg-card md:block">
+          <div className={`hidden md:block ${styles.panel}`}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -172,7 +173,7 @@ export default async function AdminContributionsPage({
           </div>
           <ul className="space-y-3 md:hidden">
             {items.map((item) => (
-              <li key={item.id} className="rounded-xl border bg-card p-4">
+              <li key={item.id} className={styles.listCard}>
                 <p className="font-mono text-xs text-muted-foreground">{item.publicReference}</p>
                 <p className="mt-1 font-medium">{item.title}</p>
                 <div className="mt-2 flex items-center justify-between gap-2">
@@ -197,6 +198,6 @@ export default async function AdminContributionsPage({
         <PaginationItem><span className="px-3 text-sm" aria-current="page">{page} / {totalPages}</span></PaginationItem>
         {page < totalPages && <PaginationItem><Button variant="outline" asChild><Link href={href({ page: page + 1 })} aria-label="Afficher la page suivante">Avancer</Link></Button></PaginationItem>}
       </PaginationContent></Pagination>}
-    </div>
+    </OperationsFrame>
   );
 }

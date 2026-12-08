@@ -1,0 +1,44 @@
+.shell {
+  --admin-ink: #101f33;
+  --admin-accent: #ffba55;
+  background: #fbf7ef;
+  color: var(--admin-ink);
+}
+.sidebar, .drawer {
+  background: #101f33;
+  color: #fff9ed;
+}
+.sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100dvh;
+  overflow-y: auto;
+}
+.drawer { width: min(88vw, 22rem); overflow-y: auto; }
+.sidebarLabel { color: #d1dce9; }
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-height: 2.65rem;
+  padding: .35rem .65rem;
+  border-radius: .5rem;
+  border: 1px solid transparent;
+  font-size: .875rem;
+  font-weight: 650;
+  color: #fff9ed;
+}
+.navLink:hover { background: #263951; }
+.navLink:focus-visible { outline: 2px solid #ffba55; outline-offset: 2px; }
+.navLink[aria-current] { background: #ffba55; border-color: #ffba55; color: #101f33; }
+.navGroupLabel {
+  display: block;
+  margin: .75rem .65rem .25rem;
+  font-size: .71rem;
+  text-transform: uppercase;
+  letter-spacing: .105em;
+  font-weight: 700;
+  color: #c1cddd;
+}
+.topbar { background: #fffaf1; border-color: #ded5c5; }

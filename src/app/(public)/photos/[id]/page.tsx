@@ -1,3 +1,4 @@
+import styles from "@/components/editorial/reading.module.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -26,14 +27,19 @@ export default async function PhotoDiscussionPage({ params }: { params: Promise<
   if (!media) notFound();
 
   return (
-    <article className="mx-auto max-w-4xl px-4 py-8 md:px-6">
-      <h1 className="font-display mb-6 text-3xl font-bold tracking-tight">Commentaires sur l’image</h1>
-      <figure>
+    <article className={styles.page}>
+      <header className={styles.photoHeader}>
+        <p className={styles.kicker}>En images</p>
+        <h1 className={styles.title}>Commentaires sur l’image</h1>
+      </header>
+      <div className={styles.discussion}>
+      <figure className={styles.artwork}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/api/media/${id}`} alt={media.altText ?? ""} width={media.width ?? undefined} height={media.height ?? undefined} className="mx-auto h-auto max-h-[65vh] w-auto max-w-full rounded-lg object-contain" />
-        {media.credit && <figcaption className="mt-2 text-right text-sm text-muted-foreground">{media.credit}</figcaption>}
+        <img src={`/api/media/${id}`} alt={media.altText ?? ""} width={media.width ?? undefined} height={media.height ?? undefined} className={styles.discussionImage} />
+        {media.credit && <figcaption className={styles.credit}>{media.credit}</figcaption>}
       </figure>
       <CommentSection target={target.data} />
+      </div>
     </article>
   );
 }

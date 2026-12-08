@@ -47,7 +47,7 @@ export function CategoryManager({ categories }: { categories: CategoryRow[] }): 
   }
 
   return (
-    <div className="space-y-8">
+    <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,3fr)]">
       <form action={createAction} className="max-w-2xl space-y-4 rounded-xl border bg-card p-5" aria-label="Créer une catégorie">
         <h2 className="font-display text-xl font-semibold">Nouvelle catégorie</h2>
         {createState.error && (
@@ -74,9 +74,9 @@ export function CategoryManager({ categories }: { categories: CategoryRow[] }): 
         </Button>
       </form>
 
-      <ul className="space-y-3">
+      <ul className="min-w-0 space-y-3" aria-label="Rubriques existantes">
         {categories.map((category) => (
-          <li key={category.id} className="rounded-xl border bg-card p-5">
+          <li key={category.id} className="min-w-0 break-words rounded-xl border bg-card p-5">
             {editing?.id === category.id ? (
               <form action={editAction} className="space-y-4" aria-label={`Modifier ${category.name}`}>
                 <input type="hidden" name="id" value={category.id} />
