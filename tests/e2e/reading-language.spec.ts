@@ -49,3 +49,15 @@ test("l’accueil réserve un accès à l’équipe sans afficher de profils non
   await team.getByRole("link", { name: "Voir toute l’équipe" }).click();
   await expect(page).toHaveURL(/\/equipe$/);
 });
+
+
+test("le globe reste repérable sans bordure ni contour au clavier", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  const globe = page.getByRole("banner").locator("summary").filter({ hasText: "FR" });
+  await globe.focus();
+  await expect(globe).toBeFocused();
+  await expect(globe).toHaveCSS("border-top-width", "0px");
+  await expect(globe).toHaveCSS("outline-style", "none");
+  await expect(globe).toHaveCSS("text-decoration-line", "underline");
+});

@@ -21,12 +21,12 @@ export interface SiteIdentity {
 
 // Textes issus du contexte validé (docs/00-CONTEXTE-GLOBAL.md).
 const MISSION =
-  "Naleta Story est un média numérique éditorial et participatif : raconter autrement la République démocratique du Congo, donner la parole aux Congolaises et aux Congolais, changer le regard, valoriser les bâtisseurs et inspirer la jeunesse.";
+  "Naleta Story est un média numérique et participatif né à Goma. Nous racontons les parcours, les réalités et les initiatives du Congo, d’Afrique et du monde, en donnant la parole à celles et ceux qui les vivent.";
 
 const VALUES = [
   { title: "Authenticité", text: "Des récits vérifiés, racontés par celles et ceux qui les vivent." },
-  { title: "Fierté", text: "Mettre en lumière les réussites et les bâtisseurs du Congo." },
-  { title: "Appartenance", text: "Une mémoire collective ouverte aux Congolais et à la diaspora." },
+  { title: "Fierté", text: "Mettre en lumière les personnes et les initiatives qui font avancer leur communauté, au Congo et ailleurs." },
+  { title: "Appartenance", text: "Une mémoire collective ouverte aux voix du Congo, de la diaspora et du monde." },
   { title: "Inclusion", text: "Toutes les voix comptent, dans le respect des personnes." },
   { title: "Impact", text: "Des histoires qui inspirent et font avancer." },
 ] as const;

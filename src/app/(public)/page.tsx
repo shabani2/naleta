@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { Archive, ArrowRight, Sprout, UsersRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { LatestPublications } from "@/components/editorial/latest-publications";
+import { listHomeVideos } from "@/features/videos/service";
 import { HomeEditorialTeam } from "@/components/editorial/home-editorial-team";
 import { landingCopy, landingImages } from "@/components/editorial/landing-copy";
 import { LandingStories, type LandingStory } from "@/components/editorial/landing-stories";
@@ -37,8 +39,8 @@ function story(item: ArticleCardItem, theme: string): LandingStory {
 }
 
 export default async function HomePage(): Promise<React.JSX.Element> {
-  const [site, language, articles, featuredArticles, portraits, featuredPortraits] = await Promise.all([
-    getSiteIdentity(), readingLanguage(), listHomeArticles(), listHomeArticles(true), listHomePortraits(), listHomePortraits(true),
+  const [site, language, articles, featuredArticles, portraits, featuredPortraits, videos] = await Promise.all([
+    getSiteIdentity(), readingLanguage(), listHomeArticles(), listHomeArticles(true), listHomePortraits(), listHomePortraits(true), listHomeVideos(),
   ]);
   const copy = landingCopy[language];
   const first = featuredArticles[0] ?? articles[0];
@@ -54,10 +56,9 @@ export default async function HomePage(): Promise<React.JSX.Element> {
   return (
     <div className={styles.landing} lang={language}>
       <section className={styles.hero} aria-labelledby="landing-title">
-        <figure className={styles.heroImage}>
+        <div className={styles.heroImage}>
           <Image src={landingImages.hero} alt="" fill sizes="(min-width: 900px) 56vw, 100vw" preload className="object-cover" />
-          <figcaption>{copy.illustration}</figcaption>
-        </figure>
+        </div>
         <div className={`${styles.container} ${styles.heroInner}`}>
           <div className={styles.heroText}>
             <p className={styles.eyebrow}>{copy.eyebrow}</p>
@@ -101,6 +102,8 @@ export default async function HomePage(): Promise<React.JSX.Element> {
           </div>
         </div>
       </section>
+
+      <LatestPublications language={language} articles={articles} portraits={portraits} videos={videos} />
 
       <div className={styles.team}><HomeEditorialTeam language={language} /></div>
 

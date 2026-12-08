@@ -33,7 +33,7 @@ export async function generateMetadata({
   if (province) parts.push(province);
   return {
     title: parts.join(" — "),
-    description: "Portraits de développeurs, entrepreneurs, créateurs et artisans du changement en RDC.",
+    description: "Portraits de personnes qui créent, transmettent et font avancer leurs communautés en RDC, en Afrique et dans le monde.",
   };
 }
 
@@ -57,6 +57,7 @@ export default async function PortraitsPage({
   const province = params.province && PROVINCES.includes(params.province as (typeof PROVINCES)[number])
     ? params.province
     : undefined;
+  if (params.province === "") redirect(pageHref(1, active?.slug));
   const page = parsePublicPage(params.page);
   if (params.page !== undefined && params.page !== String(page)) redirect(pageHref(page, active?.slug, province));
   const { items, total, totalPages: actualPages } = await listPublicPortraits({
@@ -73,9 +74,9 @@ export default async function PortraitsPage({
     <div className={styles.surface}>
       <div className={styles.inner}>
         <div className={styles.lead}>
-          <p className={styles.kicker}>Les visages du Congo</p>
+          <p className={styles.kicker}>D’Afrique et du monde</p>
           <h1>Portraits</h1>
-          <p className={styles.intro}>Des femmes et des hommes qui créent, transmettent et font avancer leur communauté.</p>
+          <p className={styles.intro}>De Goma à la diaspora, découvrez celles et ceux qui créent, transmettent et font avancer leur communauté, en Afrique et ailleurs.</p>
         </div>
 
         {((params.categorie && !active) || (params.province && !province)) && (
@@ -99,20 +100,24 @@ export default async function PortraitsPage({
             </Link>
           ))}
         </div>
-        <div className={styles.filters} role="group" aria-label="Filtrer par province">
-          <Link href={pageHref(1, active?.slug)} aria-current={!province ? "page" : undefined}>
-            <Badge variant={!province ? "default" : "outline"}>Toutes provinces</Badge>
-          </Link>
-          {PROVINCES.map((p) => (
-            <Link
-              key={p}
-              href={pageHref(1, active?.slug, p)}
-              aria-current={province === p ? "page" : undefined}
+        <form action="/portraits" method="get" aria-label="Province des portraits" className="mt-4 flex flex-wrap items-end gap-2">
+          {active && <input type="hidden" name="categorie" value={active.slug} />}
+          <div className="min-w-0 flex-[1_1_12rem] sm:max-w-72">
+            <label htmlFor="portrait-province" className="mb-1 block text-sm font-semibold">Filtrer par province</label>
+            <select
+              id="portrait-province"
+              name="province"
+              aria-describedby="portrait-province-help"
+              defaultValue={province ?? ""}
+              className="min-h-11 w-full rounded-md border border-[#aa9682] bg-[#fff9ef] py-2 pl-3 pr-2 text-sm text-[#101f33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784108]"
             >
-              <Badge variant={province === p ? "default" : "outline"}>{p}</Badge>
-            </Link>
-          ))}
-        </div>
+              <option value="">Toutes les localisations</option>
+              {PROVINCES.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </div>
+          <Button type="submit" variant="outline" className="min-h-11">Appliquer</Button>
+          <p id="portrait-province-help" className="basis-full text-sm text-muted-foreground">Ce filtre concerne uniquement les provinces de la RDC. Sans filtre de province, les portraits d’autres pays restent accessibles.</p>
+        </form>
 
         {items.length > 0 ? (
           <>

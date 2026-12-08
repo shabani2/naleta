@@ -20,7 +20,7 @@ export default async function AProposPage() {
   const site = await getSiteIdentity();
   return (
     <div className={styles.page}><div className={`${styles.shell} space-y-12 md:space-y-16`}>
-      <InstitutionalIntro current="/a-propos" title={"À propos de " + site.name} intro="À partir de Goma, nous racontons la République démocratique du Congo et faisons voyager ses histoires jusqu’à la diaspora et au-delà." illustration={{ src: "/accueil/goma.webp", alt: "Illustration générée par IA, inspirée de Goma et du lac Kivu" }}>
+      <InstitutionalIntro current="/a-propos" title={"À propos de " + site.name} intro="Né à Goma, Naleta raconte les réalités du Congo et ouvre ses pages aux voix d’Afrique et du monde." illustration={{ src: "/accueil/goma.webp", alt: "Illustration générée par IA, inspirée de Goma et du lac Kivu" }}>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button asChild variant="accent"><Link href="/histoires">Lire les histoires</Link></Button>
           <Link className="inline-flex min-h-11 items-center rounded-md border border-white/40 px-4 text-sm font-medium hover:bg-white/10" href="/equipe">Découvrir l’équipe</Link>
@@ -29,7 +29,7 @@ export default async function AProposPage() {
       <section aria-labelledby="mission" className="grid scroll-mt-24 gap-5 lg:grid-cols-[minmax(200px,1fr)_2fr]">
         <h2 id="mission" className={`${styles.rule} text-3xl font-bold sm:text-4xl`}>Notre mission</h2>
         <div><p className="leading-relaxed text-muted-foreground">{site.mission}</p>
-        <p className="mt-3 leading-relaxed text-muted-foreground">Notre point de départ est Goma, pas notre horizon. Nous voulons faire entendre les voix de toutes les provinces et donner aux lecteurs, au Congo comme ailleurs, des récits pour mieux comprendre le pays.</p></div>
+        <p className="mt-3 leading-relaxed text-muted-foreground">Goma est notre point de départ. De la RDC à la diaspora, d’autres régions d’Afrique au reste du monde, nous cherchons des histoires qui éclairent un lieu, une communauté ou une façon d’agir.</p></div>
       </section>
       <section aria-labelledby="methode" className={`${styles.panel} rounded-2xl p-5 md:p-8`}>
         <h2 id="methode" className={`${styles.rule} scroll-mt-24 text-3xl font-bold sm:text-4xl`}>Comment naît un récit</h2>
