@@ -1,5 +1,8 @@
 "use client";
 
+import { SourceLanguageField } from "@/features/i18n/language-control";
+import type { Language } from "@/features/i18n/language";
+
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
@@ -13,7 +16,7 @@ import { createPortraitAction } from "@/features/portraits/actions";
 
 const initialState = {};
 
-export function NewPortraitForm({ categories }: { categories: { id: string; name: string }[] }): React.JSX.Element {
+export function NewPortraitForm({ categories, language }: { categories: { id: string; name: string }[]; language: Language }): React.JSX.Element {
   const [state, formAction, pending] = useActionState<Awaited<ReturnType<typeof createPortraitAction>>, FormData>(createPortraitAction, initialState);
   const router = useRouter();
 
@@ -23,6 +26,7 @@ export function NewPortraitForm({ categories }: { categories: { id: string; name
 
   return (
     <form action={formAction} className="max-w-2xl space-y-5" aria-label="Créer un brouillon de portrait">
+      <SourceLanguageField language={language} />
       {state.error && (
         <Alert variant="destructive" role="alert">
           <AlertDescription>{state.error}</AlertDescription>

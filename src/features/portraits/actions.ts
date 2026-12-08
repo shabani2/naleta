@@ -1,5 +1,8 @@
 "use server";
 
+import { isLanguage } from "@/features/i18n/language";
+import { readingLanguage } from "@/features/i18n/preference";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -54,6 +57,7 @@ export async function createPortraitAction(_state: ActionState, formData: FormDa
   const achievements = formStrings(formData, "achievements").flatMap((line) =>
     line.split("\n").map((s) => s.trim()).filter((s) => s.length > 0),
   );
+  const preferred = formString(formData, "sourceLanguage");
   const result = await createPortrait(user, {
     fullName: formString(formData, "fullName"),
     profession: formString(formData, "profession"),
@@ -63,7 +67,7 @@ export async function createPortraitAction(_state: ActionState, formData: FormDa
     categoryId: formString(formData, "categoryId") || undefined,
     achievements,
     skills: formSkills(formData),
-  });
+  }, isLanguage(preferred) ? preferred : await readingLanguage());
   if (!result.ok) return toState(result);
   revalidatePortraitPaths();
   return { createdId: result.data.id };

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { publicCopy, type Language } from "@/features/i18n/language";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Menu, Search, BookOpen, LayoutDashboard, ChevronDown, X } from "lucide-react";
@@ -29,9 +30,11 @@ const STATIC_LINKS = [
 export function SiteNav({
   categories,
   isStaff,
+  language = "fr",
 }: {
   categories: NavCategory[];
   isStaff: boolean;
+  language?: Language;
 }): React.JSX.Element {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -66,6 +69,8 @@ export function SiteNav({
     closeSearch(false);
     router.push("/recherche?" + new URLSearchParams({ q: term }).toString());
   }
+  const copy = publicCopy[language];
+  const labels: Record<string, string> = { "/": copy.home, "/histoires": copy.stories, "/portraits": copy.portraits, "/videos": copy.videos };
   const links = [
     ...STATIC_LINKS.slice(0, 2),
     ...categories.slice(0, 4).map((c) => ({ href: `/histoires?categorie=${c.slug}`, label: c.name })),
@@ -77,7 +82,7 @@ export function SiteNav({
       <nav aria-label="Navigation principale" hidden={searchOpen} className={searchOpen ? "hidden" : "hidden items-center gap-1 xl:flex"}>
         {STATIC_LINKS.filter((link) => ["/histoires", "/portraits", "/videos"].includes(link.href)).map((link) => (
           <Button key={link.href + link.label} variant="ghost" asChild className="px-3 text-night-foreground hover:bg-white/10 hover:text-white">
-            <Link href={link.href}>{link.label}</Link>
+            <Link href={link.href}>{labels[link.href] ?? link.label}</Link>
           </Button>
         ))}
         {categories.length > 0 && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="text-night-foreground hover:bg-white/10 hover:text-white" aria-label="Parcourir les rubriques"><BookOpen className="h-4 w-4" aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{categories.map((category) => <DropdownMenuItem key={category.slug} asChild><Link href={`/histoires?categorie=${category.slug}`}>{category.name}</Link></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
@@ -89,7 +94,7 @@ export function SiteNav({
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             {STATIC_LINKS.slice(-3).map((link) => (
-              <DropdownMenuItem key={link.href} asChild><Link href={link.href}>{link.label}</Link></DropdownMenuItem>
+              <DropdownMenuItem key={link.href} asChild><Link href={link.href}>{labels[link.href] ?? link.label}</Link></DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -144,7 +149,7 @@ export function SiteNav({
           <nav aria-label="Navigation mobile" className="mt-5 flex flex-col gap-1">
             {links.map((link) => (
               <Button key={link.href + link.label} variant="ghost" asChild className="justify-start" onClick={() => setOpen(false)}>
-                <Link href={link.href}>{link.label}</Link>
+                <Link href={link.href}>{labels[link.href] ?? link.label}</Link>
               </Button>
             ))}
             <Button variant="accent" asChild className="justify-start" onClick={() => setOpen(false)}>

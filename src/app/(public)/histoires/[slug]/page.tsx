@@ -1,3 +1,6 @@
+import { readingLanguage } from "@/features/i18n/preference";
+import { publicCopy } from "@/features/i18n/language";
+import { translatePublishedContent } from "@/features/i18n/translator";
 import { CommentSection, PhotoCommentsLink } from "@/features/comments/comment-section";
 import { RelatedContent } from "@/features/search/related-content";
 import Link from "next/link";
@@ -57,21 +60,25 @@ export default async function ArticlePage({
   params: Promise<{ slug: string }>;
 }): Promise<React.JSX.Element> {
   const { slug } = await params;
-  const article = await getPublicBySlug(slug).catch(() => null);
-  if (!article) notFound();
+  const source = await getPublicBySlug(slug).catch(() => null);
+  if (!source) notFound();
+  const language = await readingLanguage();
+  const copy = publicCopy[language];
+  const local = await translatePublishedContent(source, language, { title: source.title, excerpt: source.excerpt }, source.bodyJson);
+  const article = { ...source, ...local.fields, bodyJson: local.document ?? source.bodyJson };
   const site = await getSiteIdentity();
   const date = article.publishedAt ?? article.createdAt;
 
   return (
     <article className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-6">
-      <Breadcrumb>
+      <Breadcrumb lang={language}>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink href="/">Accueil</BreadcrumbLink>
+            <BreadcrumbLink href="/">{copy.home}</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink href="/histoires">Histoires</BreadcrumbLink>
+            <BreadcrumbLink href="/histoires">{copy.stories}</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
@@ -79,13 +86,16 @@ export default async function ArticlePage({
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
+      {local.state !== "original" && <p lang={language} className="mx-auto mt-4 max-w-[44rem] rounded-md border px-3 py-2 text-sm text-muted-foreground">
+        {local.state === "translated" ? copy.auto : copy.fallback}
+      </p>}
 
       <div className="mx-auto mt-8 max-w-[44rem]">
         <Badge>{article.category.name}</Badge>
-        <h1 className="font-display mt-4 text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+        <h1 lang={local.language} className="font-display mt-4 text-3xl font-bold leading-tight tracking-tight md:text-5xl">
           {article.title}
         </h1>
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground md:text-xl">
+        <p lang={local.language} className="mt-4 text-lg leading-relaxed text-muted-foreground md:text-xl">
           {article.excerpt}
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y py-3">
@@ -116,7 +126,7 @@ export default async function ArticlePage({
       )}
 
       <div className="mx-auto mt-8 max-w-[44rem]">
-        <ArticleBody doc={article.bodyJson as unknown as TipTapDoc} allowPhotoComments />
+        <div lang={local.language}><ArticleBody doc={article.bodyJson as unknown as TipTapDoc} allowPhotoComments /></div>
         <div className="mt-10 flex items-center justify-between border-t pt-6">
           <ShareButton title={article.title} />
           <Link href="/histoires" className="text-sm font-medium text-primary hover:underline">

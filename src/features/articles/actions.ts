@@ -1,5 +1,8 @@
 "use server";
 
+import { isLanguage } from "@/features/i18n/language";
+import { readingLanguage } from "@/features/i18n/preference";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -43,11 +46,12 @@ function formString(formData: FormData, key: string): string {
 export async function createArticleAction(_state: ActionState, formData: FormData): Promise<ActionState> {
   const user = await getSessionUser();
   if (!user) return { error: "Connexion requise." };
+  const preferred = formString(formData, "sourceLanguage");
   const result = await createDraft(user, {
     title: formString(formData, "title"),
     excerpt: formString(formData, "excerpt"),
     categoryId: formString(formData, "categoryId"),
-  });
+  }, isLanguage(preferred) ? preferred : await readingLanguage());
   if (!result.ok) return toState(result);
   revalidateArticlePaths();
   return { createdId: result.data.id };

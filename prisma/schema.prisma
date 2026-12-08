@@ -103,6 +103,7 @@ model MediaUpload {
 }
 
 model Article {
+  sourceLanguage String @default("fr")
   comments VisitorComment[]
   id               String        @id
   title            String
@@ -140,6 +141,7 @@ model Article {
 }
 
 model Portrait {
+  sourceLanguage String @default("fr")
   comments VisitorComment[]
   id                     String          @id
   fullName               String
@@ -196,6 +198,7 @@ model ArticlePortrait {
 }
 
 model Video {
+  sourceLanguage String @default("fr")
   comments VisitorComment[]
   id                String        @id
   title             String
