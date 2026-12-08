@@ -288,3 +288,10 @@ Pour toute décision modifiée : date, demande explicite ou hypothèse, alternat
   deux illustrations. Aucune preuve de témoignage réel ou d'accord réel revendiquée.
 - Deux réserves de recette : réception des emails non vérifiée et confirmation
   UI d'effacement non observée. Le module n'est pas déclaré validé.
+
+
+## Traduction éditoriale — 8 décembre 2026
+
+- Demande explicite du propriétaire remplaçant l’exclusion historique de la traduction : FR/EN/SW pour les articles, portraits et vidéos publiés, via Cloudflare Workers AI Free et @cf/meta/m2m100-1.2b.
+- Les traductions restent des représentations de lecture en cache ; aucune fiche ni URL dupliquée. Champs éditoriaux allowlistés, coordonnées et contenus privés exclus. Échec du fournisseur ou quota épuisé : retour intégral au texte source.
+- La dernière instruction limite cette reprise à l’implémentation dans la PR 16. Aucune configuration Cloudflare/Vercel, activation, fusion ou publication. Workers Free doit être confirmé avant activation ; aucun forfait payant autorisé.

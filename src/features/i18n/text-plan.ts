@@ -1,4 +1,7 @@
 export type EditorialFields = Record<string, string | null | undefined>;
+// Liste fermée : les champs de coordonnées, identités et métadonnées restent locaux.
+const editorialFieldNames = new Set(["title", "excerpt", "profession", "bioExcerpt", "transcript"]);
+
 type JsonNode = { type?: unknown; text?: unknown; content?: unknown[]; marks?: unknown[] };
 
 function isNode(value: unknown): value is JsonNode { return !!value && typeof value === "object" && !Array.isArray(value); }
@@ -18,7 +21,9 @@ export function planTranslation<T extends EditorialFields>(fields: T, document?:
       sources.push(value);
     }
   };
-  for (const field of Object.values(fields)) register(field);
+  for (const [key, field] of Object.entries(fields)) {
+    if (editorialFieldNames.has(key)) register(field);
+  }
   function walk(node: unknown, replace?: (value: string) => string): unknown {
     if (!isNode(node) || node.type === "codeBlock") return node;
     if (node.type === "text" && typeof node.text === "string") {
@@ -43,7 +48,9 @@ export function planTranslation<T extends EditorialFields>(fields: T, document?:
       const output = { ...fields };
       for (const key of Object.keys(output) as (keyof T)[]) {
         const value = output[key];
-        if (typeof value === "string") Object.assign(output, { [key]: replace(value) });
+        if (editorialFieldNames.has(String(key)) && typeof value === "string") {
+          Object.assign(output, { [key]: replace(value) });
+        }
       }
       return { fields: output, document: walk(document, replace) };
     },

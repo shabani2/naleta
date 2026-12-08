@@ -66,8 +66,8 @@ export default async function VideoPage({
   if (!source) notFound();
   const language = await readingLanguage();
   const copy = publicCopy[language];
-  const local = await translatePublishedContent(source, language, { title: source.title, excerpt: source.excerpt, transcript: source.transcript });
-  const video = { ...source, ...local.fields };
+  const local = await translatePublishedContent(source, language, { title: source.title, excerpt: source.excerpt, transcript: source.transcript }, source.descriptionJson);
+  const video = { ...source, ...local.fields, descriptionJson: local.document ?? source.descriptionJson };
   const site = await getSiteIdentity();
   const date = video.publishedAt ?? video.createdAt;
   const normalized = normalizeVideoUrl(video.sourceUrl);
@@ -143,7 +143,7 @@ export default async function VideoPage({
       </div>
 
       <div className="mx-auto mt-8 max-w-[44rem]">
-        <ArticleBody doc={video.descriptionJson as unknown as TipTapDoc} />
+        <div lang={local.language}><ArticleBody doc={video.descriptionJson as unknown as TipTapDoc} /></div>
 
         {video.transcript && (
           <section aria-label={copy.transcript} className="mt-10">

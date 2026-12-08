@@ -1,7 +1,19 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isLanguage, languageOrDefault } from "@/features/i18n/language";
 import { planTranslation } from "@/features/i18n/text-plan";
 import { translatePublishedContent, translateWithCloudflare } from "@/features/i18n/translator";
+
+// Simulation du cache Next : seuls les succès persistent, sans appeler Cloudflare.
+const cache = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("next/cache", () => ({
+  unstable_cache: (read: () => Promise<unknown>, keys: string[]) => async () => {
+    const key = JSON.stringify(keys);
+    if (cache.has(key)) return cache.get(key);
+    const result = await read();
+    cache.set(key, result);
+    return result;
+  },
+}));
 
 describe("traduction des contenus publics", () => {
   it("borne la langue et utilise le français par défaut", () => {
@@ -76,5 +88,132 @@ describe("traduction des contenus publics", () => {
     const original = { title: "Goma yetu" };
     await expect(translatePublishedContent(source, "en", original)).resolves.toMatchObject({ language: "sw", fields: original, state: "original" });
     await expect(translatePublishedContent({ ...source, status: "PUBLISHED", publishedAt: new Date(Date.now() + 100000) }, "en", original)).resolves.toMatchObject({ state: "original" });
+  });
+});
+
+describe("lecture multilingue avec le fournisseur simulé", () => {
+  const source = { status: "PUBLISHED", publishedAt: new Date(0), sourceLanguage: "fr" };
+  const response = (text: string) => Response.json({ success: true, result: { translated_text: text } });
+  const transport = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    cache.clear();
+    transport.mockReset().mockImplementation(async (_url, options) => {
+      const input = JSON.parse(String(options?.body)) as { text: string; target_lang: string };
+      return response(input.target_lang + ": " + input.text);
+    });
+    vi.stubGlobal("fetch", transport);
+    vi.stubEnv("APP_ENV", "staging");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("NALETA_TRANSLATION_ENABLED", "true");
+    vi.stubEnv("NALETA_TRANSLATOR_CF_ACCOUNT_ID", "0123456789abcdef0123456789abcdef");
+    vi.stubEnv("NALETA_TRANSLATOR_CF_API_TOKEN", "fake-unit-token");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["fr", "en", "À Goma, un atelier de couture partage ses machines."],
+    ["fr", "sw", "À Goma, un atelier de couture partage ses machines."],
+    ["sw", "fr", "Mkulima wa mboga anauza mavuno yake sokoni."],
+    ["sw", "en", "Mkulima wa mboga anauza mavuno yake sokoni."],
+    ["en", "fr", "The video shows how the workshop repairs bicycles."],
+    ["en", "sw", "The video shows how the workshop repairs bicycles."],
+  ] as const)("traduit %s vers %s, réutilise le résultat et retrouve l’original", async (from, to, title) => {
+    const fields = { title };
+    const published = { ...source, sourceLanguage: from };
+    const first = await translatePublishedContent(published, to, fields);
+    expect(first).toMatchObject({ state: "translated", language: to, fields: { title: to + ": " + title } });
+    expect(await translatePublishedContent(published, to, fields)).toEqual(first);
+    expect(transport).toHaveBeenCalledTimes(1);
+    const original = await translatePublishedContent(published, from, fields);
+    expect(original).toMatchObject({ state: "original", language: from, fields });
+    expect(original.fields).toBe(fields);
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
+
+  it("recalcule après correction du texte source", async () => {
+    await translatePublishedContent(source, "en", { title: "Atelier de couture à Goma" });
+    const corrected = await translatePublishedContent(source, "en", { title: "Atelier de couture à Goma et Bukavu" });
+    expect(corrected.fields.title).toBe("en: Atelier de couture à Goma et Bukavu");
+    expect(transport).toHaveBeenCalledTimes(2);
+  });
+
+  it("ne transmet aucun champ hors liste, même identique au titre", async () => {
+    const fields = {
+      title: "Atelier de couture à Goma",
+      fullName: "Atelier de couture à Goma",
+      email: "Une adresse confidentielle sans arobase",
+      phone: "Un numéro confidentiel",
+      address: "Une adresse professionnelle",
+      submitterName: "Une identité privée",
+      sourceUrl: "https://example.org/video",
+      slug: "atelier-goma",
+      coverMediaId: "media-original",
+    };
+    const local = await translatePublishedContent(source, "en", fields);
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(transport.mock.calls[0][1]?.body))).toMatchObject({ text: fields.title });
+    expect(local.fields).toEqual({ ...fields, title: "en: " + fields.title });
+  });
+
+  it("traduit la description et la transcription vidéo en conservant liens et médias", async () => {
+    const document = { type: "doc", content: [
+      { type: "paragraph", content: [{ type: "text", text: "A workshop in Goma.", marks: [{ type: "link", attrs: { href: "https://example.org/workshop" } }] }] },
+      { type: "image", attrs: { assetId: "original-media", alt: "Workshop" } },
+    ] };
+    const original = structuredClone(document);
+    const local = await translatePublishedContent(
+      { ...source, sourceLanguage: "en" }, "sw",
+      { title: "Repairing bicycles", transcript: "We repair bicycles together." }, document,
+    );
+    expect(local.fields.transcript).toBe("sw: We repair bicycles together.");
+    expect(local.document).toMatchObject({ content: [
+      { content: [{ text: "sw: A workshop in Goma.", marks: [{ attrs: { href: "https://example.org/workshop" } }] }] },
+      { type: "image", attrs: { assetId: "original-media", alt: "Workshop" } },
+    ] });
+    expect(document).toEqual(original);
+  });
+
+  it.each(["DRAFT", "IN_REVIEW", "ARCHIVED", "RECEIVED", "ACCEPTED"])(
+    "ne traduit pas le statut %s, même avec une date passée", async (status) => {
+      await expect(translatePublishedContent({ ...source, status }, "en", { title: "Récit privé" }))
+        .resolves.toMatchObject({ state: "original" });
+      expect(transport).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([429, 500, 503])("revient à l’original après HTTP %s sans mettre l’échec en cache", async (status) => {
+    transport.mockResolvedValueOnce(new Response(null, { status }));
+    const fields = { title: "Atelier de couture à Goma" };
+    await expect(translatePublishedContent(source, "en", fields))
+      .resolves.toMatchObject({ state: "fallback", language: "fr", fields });
+    await expect(translatePublishedContent(source, "en", fields))
+      .resolves.toMatchObject({ state: "translated", language: "en" });
+    expect(transport).toHaveBeenCalledTimes(2);
+  });
+
+  it("garde tout le document original si un segment échoue", async () => {
+    transport.mockImplementationOnce(async () => response("Translated title"))
+      .mockRejectedValueOnce(new Error("Network unavailable"));
+    const fields = { title: "Atelier de couture", excerpt: "Un récit à Goma" };
+    const document = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Des couturières partagent leur atelier." }] }] };
+    await expect(translatePublishedContent(source, "en", fields, document))
+      .resolves.toEqual({ state: "fallback", language: "fr", fields, document });
+  });
+
+  it.each([
+    ["NALETA_TRANSLATION_ENABLED", "false"],
+    ["NALETA_TRANSLATOR_CF_ACCOUNT_ID", ""],
+    ["NALETA_TRANSLATOR_CF_API_TOKEN", ""],
+    ["VERCEL_ENV", "production"],
+  ])("n’appelle pas Cloudflare avec %s=%s", async (name, value) => {
+    vi.stubEnv(name, value);
+    await expect(translatePublishedContent(source, "en", { title: "Atelier de couture" }))
+      .resolves.toMatchObject({ state: "fallback" });
+    expect(transport).not.toHaveBeenCalled();
   });
 });
